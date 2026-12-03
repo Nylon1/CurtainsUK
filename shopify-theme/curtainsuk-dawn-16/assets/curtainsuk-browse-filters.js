@@ -96,13 +96,6 @@
     mountStickyFilters(root, form);
     const discovery = (catalog.facets?.discovery || []).filter(dimension => dimension.active && dimension.options?.length);
     const byKey = Object.fromEntries(discovery.map(dimension => [dimension.key, dimension]));
-    const availability = form.elements.availability;
-    if (availability?.value === 'CURRENT') {
-      const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cuk-filter-chip';
-      chip.dataset.filterKey = 'availability'; chip.dataset.filterValue = 'CURRENT';
-      chip.textContent = 'In stock only ×'; chip.setAttribute('aria-label', 'Remove In stock only filter');
-      chip.addEventListener('click', () => writeValues(availability, [], form)); chips.push(chip);
-    }
     const focused = host.contains(document.activeElement) ? document.activeElement : null;
     const focusedChoice = focused?.dataset?.choice;
     const focusedGroup = focused?.tagName === 'SUMMARY' ? focused.closest('[data-facet-key]')?.dataset.facetKey : null;
@@ -164,6 +157,13 @@
         chip.setAttribute('aria-label', `Remove ${key === 'guidePrice' ? label : readable(label)}`);
         chip.addEventListener('click', () => writeValues(field, values(field).filter(item => item !== value), form)); chips.push(chip);
       }
+    }
+    const availability = form.elements.availability;
+    if (availability?.value === 'CURRENT') {
+      const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cuk-filter-chip';
+      chip.dataset.filterKey = 'availability'; chip.dataset.filterValue = 'CURRENT';
+      chip.textContent = 'In stock only ×'; chip.setAttribute('aria-label', 'Remove In stock only filter');
+      chip.addEventListener('click', () => writeValues(availability, [], form)); chips.push(chip);
     }
     const focused = host.contains(document.activeElement) ? document.activeElement : null;
     const focusedKey = focused?.dataset?.filterKey, focusedValue = focused?.dataset?.filterValue;

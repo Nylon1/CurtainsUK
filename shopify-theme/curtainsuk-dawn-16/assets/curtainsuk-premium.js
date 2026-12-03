@@ -238,6 +238,54 @@
     return {focus};
   }
 
+  function pinQuickFabric(root, wrap) {
+    const builder = wrap.closest('[data-cuk-configurator-builder]');
+    if (!builder || !window.matchMedia) return () => {};
+    const screen = window.matchMedia('(min-height: 481px)');
+    // Keep the original picker inside the form. The slot holds its place while
+    // the bar is pinned across both the form and the separate quote result.
+    const slot = quickNode('div','cuk-quick-price__fabric-slot');
+    wrap.before(slot);
+    slot.append(wrap);
+    const pinClass = 'cuk-quick-price__fabric--pinned';
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = slot.getBoundingClientRect();
+      const header = Number.parseFloat(getComputedStyle(root).getPropertyValue('--cuk-fabric-header-offset')) || 0;
+      const offset = Math.max(0,header) + 4;
+      const end = builder.getBoundingClientRect().bottom;
+      const pinned = wrap.classList.contains(pinClass);
+      if (!screen.matches || !wrap.classList.contains('cuk-quick-price__fabric--chosen')
+        || !rect.width || rect.top > offset || end <= offset) {
+        if (pinned) {
+          wrap.classList.remove(pinClass);
+          slot.style.removeProperty('min-height');
+        }
+        return;
+      }
+      if (!pinned) slot.style.minHeight = rect.height + 'px';
+      const style = getComputedStyle(wrap);
+      const barHeight = wrap.querySelector('.cuk-quick-price__fabric-bar').getBoundingClientRect().height
+        + (wrap.offsetHeight - wrap.clientHeight) + Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
+      wrap.style.setProperty('--cuk-fabric-pin-top',Math.min(offset,end - barHeight) + 'px');
+      wrap.style.setProperty('--cuk-fabric-pin-left',rect.left + 'px');
+      wrap.style.setProperty('--cuk-fabric-pin-width',rect.width + 'px');
+      wrap.classList.add(pinClass);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',schedule);
+    screen.addEventListener?.('change',schedule);
+    if (window.ResizeObserver) {
+      const dimensions = new ResizeObserver(schedule);
+      dimensions.observe(slot);
+      dimensions.observe(builder);
+      dimensions.observe(wrap);
+    }
+    return schedule;
+  }
+
   function quickFabric(root, form, wrap) {
     if (!wrap) return;
     const select = form.elements.fabricId;
@@ -259,6 +307,7 @@
     if (browse) picker.append(browse);
     bar.append(swatch,name,change);
     wrap.prepend(bar,picker);
+    const refreshPin = pinQuickFabric(root,wrap);
 
     let expanded = false;
     const sync = () => {
@@ -271,6 +320,7 @@
       picker.hidden = selected && !expanded;
       change.setAttribute('aria-expanded',String(selected && expanded));
       wrap.classList.toggle('cuk-quick-price__fabric--chosen',selected);
+      refreshPin();
     };
     change.addEventListener('click', () => {
       expanded = !expanded;

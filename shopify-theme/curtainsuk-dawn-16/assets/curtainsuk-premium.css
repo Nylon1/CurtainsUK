@@ -497,7 +497,8 @@
 .cuk-quick-price :is(.cuk-quick-price__fabric-bar, .cuk-quick-price__fabric-picker)[hidden] { display: none !important; }
 @media (min-height: 481px) {
   body:has(.shopify-section-header-sticky:not(.shopify-section-header-hidden), .shopify-section-header-sticky.menu-open) .cuk-quick-price { --cuk-fabric-header-offset: var(--header-height, 0px); }
-  .cuk-quick-price .cuk-quick-price__fabric--chosen { position: sticky; top: calc(var(--cuk-fabric-header-offset, 0px) + .4rem); z-index: 2; }
+  .cuk-quick-price .cuk-quick-price__fabric--pinned { position: fixed; top: var(--cuk-fabric-pin-top); left: var(--cuk-fabric-pin-left); width: var(--cuk-fabric-pin-width); z-index: 2; }
+  .cuk-quick-price .cuk-quick-price__fabric--pinned .cuk-quick-price__fabric-picker { max-height: min(36dvh, 15rem); overflow-y: auto; }
   html:has(.cuk-quick-price__fabric--chosen) { scroll-padding-block-start: calc(var(--header-height, 0px) + 7rem); }
 }
 .cuk-quick-price .cuk-quick-price__swatch[hidden],.cuk-quick-price .cuk-quick-price__measure[hidden],.cuk-quick-price .cuk-quick-price__hardware[hidden],.cuk-quick-price .cuk-quick-price__choice[hidden],.cuk-quick-price .cuk-quick-price__reassurance[hidden],.cuk-quick-price .cuk-quick-price__total-label[hidden] { display: none !important; }

@@ -242,6 +242,7 @@
     const builder = wrap.closest('[data-cuk-configurator-builder]');
     if (!builder || !window.matchMedia) return () => {};
     const screen = window.matchMedia('(min-height: 481px)');
+    const navigation = document.querySelector('.section-cuk-header') || document.querySelector('.shopify-section-header-sticky');
     // Keep the original picker inside the form. The slot holds its place while
     // the bar is pinned across both the form and the separate quote result.
     const slot = quickNode('div','cuk-quick-price__fabric-slot');
@@ -252,8 +253,14 @@
     const update = () => {
       frame = 0;
       const rect = slot.getBoundingClientRect();
-      const header = Number.parseFloat(getComputedStyle(root).getPropertyValue('--cuk-fabric-header-offset')) || 0;
+      const navigationPosition = navigation && getComputedStyle(navigation).position;
+      const header = (navigationPosition === 'sticky' || navigationPosition === 'fixed')
+        ? navigation.getBoundingClientRect().bottom : 0;
       const offset = Math.max(0,header) + 4;
+      const headerInset = Math.max(0,Math.round(header)) + 'px';
+      if (document.documentElement.style.getPropertyValue('--cuk-quick-header-inset') !== headerInset) {
+        document.documentElement.style.setProperty('--cuk-quick-header-inset',headerInset);
+      }
       const end = builder.getBoundingClientRect().bottom;
       const pinned = wrap.classList.contains(pinClass);
       if (!screen.matches || !wrap.classList.contains('cuk-quick-price__fabric--chosen')
@@ -282,6 +289,7 @@
       dimensions.observe(slot);
       dimensions.observe(builder);
       dimensions.observe(wrap);
+      if (navigation) dimensions.observe(navigation);
     }
     return schedule;
   }
@@ -379,12 +387,18 @@
     message.after(list);
     // Show dispatch reassurance only alongside a normal, completed instant quote.
     const outcome=result.querySelector('[data-cuk-result-outcome]');
+    const notice=result.querySelector('[data-cuk-result-notice]');
     const sync = () => {
       const instant=outcome?.textContent.trim() === 'INSTANT PRICE';
       list.hidden=!instant;
       label.hidden=!instant;
+      // Instant quotes already show actual stock and delivery above. Keep real warnings.
+      if (notice) notice.hidden = instant && root.dataset.productionCheckout === 'true'
+        && notice.textContent.trim() === 'Delivery and current availability are confirmed before checkout.';
     };
-    if(outcome) new MutationObserver(sync).observe(outcome,{childList:true,subtree:true,characterData:true});
+    const resultObserver = new MutationObserver(sync);
+    if(outcome) resultObserver.observe(outcome,{childList:true,subtree:true,characterData:true});
+    if(notice) resultObserver.observe(notice,{childList:true,subtree:true,characterData:true});
     sync();
     const nav=quickNode('nav','cuk-quick-price__related');
     nav.setAttribute('aria-label','More ways to choose your curtains');

@@ -496,10 +496,9 @@
 .cuk-quick-price .cuk-quick-price__swatch { flex: none; width: 3.6rem; height: 3.6rem; object-fit: cover; border-radius: .35rem; }
 .cuk-quick-price :is(.cuk-quick-price__fabric-bar, .cuk-quick-price__fabric-picker)[hidden] { display: none !important; }
 @media (min-height: 481px) {
-  body:has(.shopify-section-header-sticky:not(.shopify-section-header-hidden), .shopify-section-header-sticky.menu-open) .cuk-quick-price { --cuk-fabric-header-offset: var(--header-height, 0px); }
   .cuk-quick-price .cuk-quick-price__fabric--pinned { position: fixed; top: var(--cuk-fabric-pin-top); left: var(--cuk-fabric-pin-left); width: var(--cuk-fabric-pin-width); z-index: 2; }
   .cuk-quick-price .cuk-quick-price__fabric--pinned .cuk-quick-price__fabric-picker { max-height: min(36dvh, 15rem); overflow-y: auto; }
-  html:has(.cuk-quick-price__fabric--chosen) { scroll-padding-block-start: calc(var(--header-height, 0px) + 7rem); }
+  html:has(.cuk-quick-price__fabric--chosen) { scroll-padding-block-start: calc(var(--cuk-quick-header-inset, 0px) + 7rem); }
 }
 .cuk-quick-price .cuk-quick-price__swatch[hidden],.cuk-quick-price .cuk-quick-price__measure[hidden],.cuk-quick-price .cuk-quick-price__hardware[hidden],.cuk-quick-price .cuk-quick-price__choice[hidden],.cuk-quick-price .cuk-quick-price__reassurance[hidden],.cuk-quick-price .cuk-quick-price__total-label[hidden] { display: none !important; }
 .cuk-quick-price .cuk-quick-price__native-choice { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; }
@@ -510,6 +509,7 @@
 .cuk-quick-price .cuk-quick-price__measure { margin: .65rem 0 0; padding: .8rem 1rem; background: #f4f0e7; border: 1px solid #ddd5c7; border-radius: .65rem; }
 .cuk-quick-price .cuk-quick-price__measure svg { display: block; width: min(100%,49rem); margin-inline: auto; font: 16px sans-serif; }
 .cuk-quick-price .cuk-quick-price__measure figcaption { color:#273e35; font-size: 1.4rem; }
+.cuk-quick-price [data-cuk-result-notice][hidden] { display: none !important; }
 .cuk-quick-price .cuk-quick-price__total-label { font-size: 1.8rem; margin-block-end: 0; }
 .cuk-quick-price .cuk-quick-price__reassurance { color: #294438; border-top: 1px solid #d6cec0; margin: 1rem 0; padding: .8rem 0 0 1.6rem; }
 .cuk-quick-price .cuk-quick-price__related { display: flex; flex-wrap: wrap; gap: .65rem 2rem; margin-top: 1.2rem; }

@@ -73,6 +73,21 @@
     const roomPreview = fabric.roomPreview?.available ? host.querySelector('a[href^="/pages/room-visualiser?fabric="]') : null;
     host.replaceChildren(view); host.insertAdjacentHTML('beforeend',actions(fabric,windowSlug));
     if (roomPreview) host.append(roomPreview);
+    const here = new URL(location.href);
+    if (here.searchParams.get('density') === 'compact' && (!windowSlug || windowSlug === 'standard-window')) {
+      const detail = new URL(view.href);
+      if (detail.origin === here.origin && /^\/pages\/fabric\/[a-z0-9-]+$/i.test(detail.pathname)) {
+        detail.searchParams.set('density','compact');
+        detail.searchParams.set('returnTo',here.pathname + here.search);
+        view.href = detail.href;
+        const image = card.querySelector('.cuk-fabric__swatch a');
+        if (image) image.href = detail.href;
+        if (fabric.orderReady === true) {
+          detail.hash = 'cuk-inline-curtain-quote';
+          host.querySelector('a[data-cuk-curtain-price]').href = detail.href;
+        }
+      }
+    }
     card.querySelector('.cuk-fabric__body > .cuk-hint')?.remove();
     card.querySelector('[data-sample]')?.addEventListener('click',event=>orderSample(card,fabric,windowSlug,event.currentTarget,saveSample));
   }

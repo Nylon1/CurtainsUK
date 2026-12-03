@@ -519,7 +519,7 @@
   .cuk-quick-price [data-cuk-standard] :is([data-cuk-measurement-basis],.cuk-field--wide) { grid-column: 1 / -1; }
 }
 
-/* Compact quote preview: whitespace and ordering only. All controls remain native. */
+/* The same compact quote layout on phone and desktop. All controls remain native. */
 .cuk-quick-price--compact .cuk-quick-price__change-fabric { display: inline-flex; min-height: 44px; align-items: center; }
 .cuk-compact-guide > summary { min-height: 44px; cursor: pointer; display: flex; align-items: center; gap: .55rem; color: #173e35; text-decoration: underline; text-underline-offset: .2em; }
 .cuk-compact-guide > summary::after { content: '+'; text-decoration: none; }
@@ -530,7 +530,7 @@
 .cuk-quick-price--compact .cuk-form > .cuk-compact-submit { grid-column: 2; align-self: center; }
 .cuk-quick-price--embedded { padding-block: .4rem; }
 .cuk-quick-price--embedded .cuk-wrap { width: 100%; padding-inline: .3rem; }
-.cuk-quick-price--embedded .cuk-layout { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+.cuk-quick-price--compact .cuk-layout { grid-template-columns: minmax(0,1fr); gap: 1rem; }
 .cuk-quick-price--embedded .cuk-result { position: static; }
 .cuk-quick-price--direct-order [data-cuk-result],
 .cuk-quick-price--direct-order .cuk-form > .cuk-compact-submit,
@@ -551,19 +551,23 @@
   body:has(.cuk-quick-price--compact:not(.cuk-quick-price--embedded)) .section-cuk-header { position: relative; }
   .cuk-quick-price--compact { padding-block: 1rem; }
   .cuk-quick-price--compact .cuk-wrap { padding-inline: 1.2rem; }
-  .cuk-quick-price--compact .cuk-section__head { margin-block-end: .55rem; }
-  .cuk-quick-price--compact .cuk-section__head h1 { font-size: 2.45rem; line-height: 1.1; margin-block: 0; }
-  .cuk-quick-price--compact .cuk-section__head .cuk-eyebrow,
-  .cuk-quick-price--compact [data-cuk-route-status] { display: none; }
-  .cuk-quick-price--compact .cuk-form { padding: .7rem; gap: .3rem; }
-  .cuk-quick-price--compact .cuk-step { margin: 0; padding-block-start: .55rem; }
-  .cuk-quick-price--compact .cuk-step legend { font-size: 1.5rem; margin-block-end: .35rem; }
-  .cuk-quick-price--compact .cuk-form .cuk-field { gap: .35rem; min-width: 0; }
-  .cuk-quick-price--compact [data-cuk-standard] .cuk-fields { gap: .4rem .7rem; }
-  .cuk-quick-price--compact .cuk-form :is(select,input) { padding: .35rem .55rem; }
-  .cuk-quick-price--compact .cuk-quick-price__hardware { gap: .4rem; }
-  .cuk-quick-price--compact .cuk-quick-price__options .cuk-fields { grid-template-columns: minmax(0,1fr); gap: .2rem; }
-  .cuk-quick-price--compact .cuk-quick-price__options .cuk-field { grid-template-columns: minmax(7rem,.72fr) minmax(0,1.28fr); align-items: center; column-gap: .6rem; }
-  .cuk-quick-price--compact .cuk-quick-price__options .cuk-fields > .cuk-field:has([name='construction']) { order: -1; }
-  .cuk-quick-price--compact .cuk-quick-price__options label { font-size: 1.46rem; line-height: 1.2; }
 }
+@media (min-width: 750px) {
+  .cuk-quick-price--compact .cuk-wrap { max-width: 64rem; }
+}
+.cuk-quick-price--compact .cuk-section__head { margin-block-end: .55rem; }
+.cuk-quick-price--compact .cuk-section__head h1 { font-size: 2.45rem; line-height: 1.1; margin-block: 0; }
+.cuk-quick-price--compact .cuk-section__head .cuk-eyebrow,
+.cuk-quick-price--compact [data-cuk-route-status] { display: none; }
+.cuk-quick-price--compact .cuk-form { padding: .7rem; gap: .3rem; }
+.cuk-quick-price--compact .cuk-step { margin: 0; padding-block-start: .55rem; }
+.cuk-quick-price--compact .cuk-step legend { font-size: 1.5rem; margin-block-end: .35rem; }
+.cuk-quick-price--compact .cuk-form .cuk-field { gap: .35rem; min-width: 0; }
+.cuk-quick-price--compact [data-cuk-standard] .cuk-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem .7rem; }
+.cuk-quick-price--compact [data-cuk-standard] :is([data-cuk-measurement-basis],.cuk-field--wide) { grid-column: 1 / -1; }
+.cuk-quick-price--compact .cuk-form :is(select,input) { padding: .35rem .55rem; font-size: max(16px, 1em); }
+.cuk-quick-price--compact .cuk-quick-price__hardware { gap: .4rem; }
+.cuk-quick-price--compact .cuk-quick-price__options .cuk-fields { grid-template-columns: minmax(0,1fr); gap: .2rem; }
+.cuk-quick-price--compact .cuk-quick-price__options .cuk-field { grid-template-columns: minmax(7rem,.72fr) minmax(0,1.28fr); align-items: center; column-gap: .6rem; }
+.cuk-quick-price--compact .cuk-quick-price__options .cuk-fields > .cuk-field:has([name='construction']) { order: -1; }
+.cuk-quick-price--compact .cuk-quick-price__options label { font-size: 1.46rem; line-height: 1.2; }

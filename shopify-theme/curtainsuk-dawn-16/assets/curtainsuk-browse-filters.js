@@ -240,6 +240,13 @@
     renderActiveFilters(root, catalog, form);
   }
 
+  function sampleActionLabel() {
+    const amount = document.querySelector('[data-cuk-sample-price-minor]')?.dataset.cukSamplePriceMinor;
+    if (!amount || !/^\d+$/.test(amount)) return 'Order a sample';
+    const formatted = new Intl.NumberFormat('en-GB', {style:'currency',currency:'GBP'}).format(Number(amount) / 100);
+    return 'Order a sample · ' + formatted;
+  }
+
   function arrangeCardJourney(card) {
     const host = card.querySelector('.cuk-fabric__actions');
     if (!host) return;
@@ -255,7 +262,7 @@
       link.classList.add('cuk-text-link');
       link.textContent = label;
     }
-    if (sample && !sample.disabled) sample.textContent = 'Order a sample · £2.50';
+    if (sample && !sample.disabled) sample.textContent = sampleActionLabel();
     const journey = document.createElement('div');
     journey.className = 'cuk-fabric-journey cuk-fabric-journey--compact';
     for (const [kind, nodes] of [
@@ -412,7 +419,7 @@
       const name = `${fabric.design} in ${fabric.colour}`;
       for (const [selector, label] of [
         ['[data-cuk-curtain-price]', 'Get a curtain price'],
-        ['[data-sample]:not(:disabled)', 'Order a sample · £2.50'],
+        ['[data-sample]:not(:disabled)', sampleActionLabel()],
         ['[data-cuk-view-fabric]', 'View fabric'],
         ['a[href^="/pages/room-visualiser?fabric="]', 'See it in a room'],
       ]) card.querySelector(selector)?.setAttribute('aria-label', `${label}: ${name}`);

@@ -6,3 +6,53 @@
 .selected-fabric{display:flex;align-items:center;gap:18px;padding:18px;background:#eeece2;margin-top:22px}.selected-fabric img{width:80px;height:80px;object-fit:cover}.selected-fabric strong{font:22px Georgia,serif}.selected-fabric p{font-size:12px;margin:6px 0}.selected-fabric .text-button{font-size:12px}
 .roman-filter-panel{margin-top:17px;padding:17px 18px 12px;background:#f4f3ec;border:1px solid #d9ded2}.roman-filter-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.roman-filter-heading strong{font:19px Georgia,serif}.roman-filter-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px;margin-top:13px}.roman-filter-group{background:#fffdf8;border:1px solid #cbd2c5;min-width:0}.roman-filter-group summary{cursor:pointer;font-size:12px;font-weight:600;padding:13px 12px;list-style:none;display:flex;justify-content:space-between;gap:10px}.roman-filter-group summary::-webkit-details-marker{display:none}.roman-filter-group summary:after{content:'+';font-size:16px;line-height:12px}.roman-filter-group[open] summary:after{content:'−'}.roman-filter-choices{display:flex;flex-wrap:wrap;gap:7px;padding:0 10px 12px}.roman-filter-choice{display:inline-flex;align-items:center;gap:5px;border:1px solid #cad2c4;background:#fff;padding:7px 9px;font-size:11px;line-height:1.2;color:var(--ink);cursor:pointer}.roman-filter-choice[aria-pressed=true]{border-color:var(--forest);background:var(--forest);color:white}.roman-filter-choice i{width:13px;height:13px;border:1px solid #aeb3aa;border-radius:50%;flex:none}.roman-filter-panel>.small-note{margin:12px 0 0}.roman-filter-choice:focus-visible,.roman-filter-group summary:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
 @media(max-width:1000px){.roman-filter-groups{grid-template-columns:1fr}.roman-filter-group summary{padding:12px 14px}}
+
+/* Compact quote once a fabric is selected, with the catalogue still available on demand. */
+.shop-main{width:min(100%,740px);margin:auto;padding:14px 20px 34px}
+.shop-intro h1{font-size:clamp(27px,4.2vw,38px);margin:0 0 10px;letter-spacing:-.025em}
+.shop-layout{display:block;margin:0}
+.shop-main [hidden]{display:none!important}
+.shop-main .config-section{padding:0;border:0;margin:0 0 9px;min-width:0}
+.shop-main .config-section h2{font:700 15px/1.3 Arial,sans-serif;margin:0}
+.shop-main .selected-fabric{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:9px;margin:0;padding:7px 10px;min-height:62px;border:1px solid var(--line);border-radius:10px;background:#eeece2}
+.shop-main .selected-fabric img{width:48px;height:48px;border-radius:5px;background:#e5dfd1}
+.shop-main .selected-fabric strong{font:700 14px/1.2 Arial,sans-serif;overflow-wrap:anywhere}
+.shop-main .selected-fabric p{font-size:11px;line-height:1.25;margin:2px 0;overflow-wrap:anywhere}
+.selected-stock[data-state=available]{color:#285738;font-weight:700}
+.selected-stock[data-state=unavailable]{color:#8b342a;font-weight:700}
+.shop-main .text-link,.shop-main .text-button{display:inline-flex;align-items:center;min-height:44px}
+.shop-main .fabric-prompt{margin:0}
+.shop-main #search-form{margin:4px 0 0}
+.measure-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.shop-main .size-fields{margin:0;gap:10px}
+.shop-main .unit-field{border-radius:7px;margin-top:3px}
+.shop-main .unit-field input{font-size:16px;min-height:44px;padding:7px 10px}
+.shop-main #size-message{font-size:12px!important;margin:4px 0 0;line-height:1.3}
+.shop-main #measure-import{margin:0 0 6px;padding:7px 9px;line-height:1.3}
+.shop-main #measure-import button{display:inline-flex;margin:0 0 0 8px}
+.shop-main fieldset{display:flex;gap:9px;align-items:center;min-width:0;margin:0 0 5px}
+.shop-main legend{float:left;width:29%;margin:0;padding:0 3px 0 0;font-weight:700;font-size:13px;align-self:center}
+.shop-main .choice-row{flex:1;min-width:0;gap:6px}
+.shop-main .choice-row label{justify-content:center;align-items:center;gap:4px;min-height:44px;padding:4px 5px;border-radius:7px}
+.shop-main .choice-row strong{font:600 13px/1.15 Arial,sans-serif}
+.shop-main .choice-row small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.shop-main .design-summary{width:auto;position:static;background:none;border:0}
+.shop-main .summary-body{padding:0}
+.shop-main .summary-preview{width:max-content;max-width:100%;background:none;border:0;display:inline-flex;margin:0;min-height:44px;padding:0;gap:8px;font:700 13px/1.2 Arial,sans-serif;text-decoration:underline}
+.shop-main .summary-preview:hover,.shop-main .summary-preview:focus-visible{color:var(--forest);background:none;transform:none}
+.shop-main .summary-preview span{font-size:14px}
+.price-card{padding:9px 10px;border:1px solid var(--line);background:#eeece2;border-radius:10px}
+.shop-main .price-area{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:7px;padding:0 0 7px;align-items:center}
+.shop-main .price-info h2{font:700 14px/1.25 Arial,sans-serif;margin:0}
+.shop-main .price-info p,.shop-main .price-figures p{margin:2px 0 0;line-height:1.3}
+.shop-main .price-figures{text-align:right;max-width:165px;overflow-wrap:anywhere}
+.price-figures strong{font:700 clamp(19px,5vw,32px)/1.1 Georgia,serif;color:var(--forest)}
+.price-figures #former-price,#current-label{font-size:12px;color:#415c51}
+.price-card .roman-button{width:100%;min-height:44px;border-radius:6px;padding:7px 10px}
+.shop-main .estimate-note{padding:0;margin:6px 0;border:0}
+.secondary-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.secondary-actions p{margin:0}
+@media(max-width:375px){.shop-main{padding-inline:14px}.shop-main .choice-row strong{font-size:12px}.shop-main .selected-fabric{gap:7px}.shop-main .selected-fabric .text-button{font-size:11px}}
+@media(min-width:781px){.shop-main legend{width:34%}}
+/* The compact form already links to measurement and preview; keep the extra nav in the footer on small phones. */
+@media(max-width:480px){.roman-page:has(.shop-main) .journey-header .journey-nav{display:none}}

@@ -11,11 +11,7 @@
   endif
 %}
 {% if cuk_show_sale %}
-  {% if request.page_type == 'index' %}
-    <span hidden data-cuk-home-nav-sale></span>
-  {% else %}
-    {% render 'curtainsuk-home-sale' %}
-  {% endif %}
+  <span hidden data-cuk-home-nav-sale></span>
 {% else %}
 {% capture cuk_environment %}{% render 'curtainsuk-environment' %}{% endcapture %}
 {{ 'component-slideshow.css' | asset_url | stylesheet_tag }}

@@ -9,6 +9,14 @@
   assign room_url = '/apps/curtainsuk-decision/consultation?experience=premium&entry=match'
   assign home_url = routes.root_url
   assign campaign_date = 'now' | date: '%Y%m%d' | plus: 0
+  assign in_fabric_browse = false
+  assign sale_badge_url = '/pages/fabric-library?view=browse-fabrics'
+  if template.suffix == 'browse-fabrics'
+    if page.handle == 'fabric-library' or page.handle == 'shop-by-fabric'
+      assign in_fabric_browse = true
+      assign sale_badge_url = '#cuk-fabric-library-search'
+    endif
+  endif
 %}
 <curtainsuk-header class="cuknav{% if page.handle == 'room-visualiser' or page.handle == 'cushion-studio' or page.handle == 'hotel-design-studio' or page.handle == 'smart-track-studio' %} cuknav--visualiser{% endif %}" data-section-id="{{ section.id }}">
   <header class="cuknav__header">
@@ -59,8 +67,8 @@
         <a href="{{ routes.root_url }}#curtainsuk-help">Contact</a>
       </nav>
       <div class="cuknav__tools">
-        {% if request.page_type == 'index' %}
-          <a class="cuknav__sale-badge" href="/pages/fabric-library?view=browse-fabrics" aria-label="{{ 'homepage_features.sale.saving' | t | escape }}: {{ 'homepage_features.sale.product' | t | escape }}">
+        {% if request.page_type == 'index' or in_fabric_browse %}
+          <a class="cuknav__sale-badge" href="{{ sale_badge_url }}" aria-label="{{ 'homepage_features.sale.saving' | t | escape }}: {{ 'homepage_features.sale.product' | t | escape }}">
             <span aria-hidden="true">Up to</span><strong aria-hidden="true">25%</strong><span aria-hidden="true">off</span>
           </a>
         {% endif %}

@@ -4,10 +4,11 @@
   'use strict';
   const validFabric = /^[A-Za-z0-9][A-Za-z0-9-]{0,149}$/;
   const loadedAssets = new Map();
-  function quoteAsset(documentSource, file, selector) {
+  function quoteAsset(documentSource, file, selector, preferred) {
     const attr = selector === 'script[src]' ? 'src' : 'href';
-    const address = [...documentSource.querySelectorAll(selector)]
-      .map(node => new URL(node.getAttribute(attr),location.origin))
+    const paths = [...documentSource.querySelectorAll(selector)].map(node=>node.getAttribute(attr));
+    if (preferred) paths.unshift(preferred);
+    const address = paths.map(path => new URL(path,location.origin))
       .find(url => url.origin === location.origin && url.pathname.startsWith('/cdn/shop/') && url.pathname.endsWith('/assets/' + file));
     if (!address) return Promise.reject(Error('Quote asset not found'));
     if (!loadedAssets.has(file)) {
@@ -40,7 +41,7 @@
     const panel = document.createElement('section');
     panel.id = 'cuk-inline-curtain-quote';
     panel.setAttribute('aria-label','Get a curtain price on this page');
-    panel.style.scrollMarginTop = 'var(--header-height, 8rem)';
+    panel.tabIndex = -1;
     const path = new URL('/pages/curtain-visualiser',location.origin);
     for (const [key,value] of Object.entries({fabric:id,window:'standard-window',layout:'quick',density:'compact'})) path.searchParams.set(key,value);
     try {
@@ -56,16 +57,52 @@
     panel.append(fallback);
     purchase.after(panel);
     for (const link of links) link.href = '#cuk-inline-curtain-quote';
-    let work, observer;
+    let work, observer, frame = 0;
+    const siteHeader = document.querySelector('.section-cuk-header') || document.querySelector('.shopify-section-header-sticky');
+    const syncViewport = () => {
+      frame = 0;
+      if (!panel.isConnected) {
+        window.removeEventListener('scroll',scheduleViewport);
+        window.removeEventListener('resize',scheduleViewport);
+        sizing?.disconnect();
+        return;
+      }
+      const rect = panel.getBoundingClientRect();
+      panel.toggleAttribute('data-cuk-quote-in-view',rect.bottom > 44 && rect.top < innerHeight - 44);
+    };
+    const scheduleViewport = () => { if (!frame) frame = requestAnimationFrame(syncViewport); };
+    const sizing = window.ResizeObserver ? new ResizeObserver(scheduleViewport) : null;
+    sizing?.observe(panel);
+    if (siteHeader) sizing?.observe(siteHeader);
+    window.addEventListener('scroll',scheduleViewport,{passive:true});
+    window.addEventListener('resize',scheduleViewport);
+    scheduleViewport();
+
+    function jumpToQuote() {
+      // Switch off the overlapping bars before calculating the anchor offset.
+      panel.setAttribute('data-cuk-quote-in-view','');
+      const sticky = siteHeader && ['sticky','fixed'].includes(getComputedStyle(siteHeader).position);
+      const inset = sticky ? siteHeader.getBoundingClientRect().height : 0;
+      window.scrollBy({top:panel.getBoundingClientRect().top - inset - 8,behavior:'instant'});
+      scheduleViewport();
+    }
+
     function load() {
       observer?.disconnect();
       if (!work) work = mount();
       return work;
     }
     // Fabric information remains lightweight until the shopper reaches the quote.
-    for (const link of links) link.addEventListener('click',load,{once:true});
+    for (const link of links) link.addEventListener('click',event=>{
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== '#cuk-inline-curtain-quote') history.pushState(history.state,'','#cuk-inline-curtain-quote');
+      panel.focus({preventScroll:true});
+      jumpToQuote();
+      load();
+    });
     if (location.hash === '#cuk-inline-curtain-quote') {
-      panel.scrollIntoView({block:'start'});
+      jumpToQuote();
       load();
     } else if (window.IntersectionObserver) {
       observer = new IntersectionObserver(entries => {
@@ -75,7 +112,7 @@
     } else load();
     async function mount() {
       try {
-        const response = await fetch(path.href,{credentials:'same-origin'});
+        const response = await fetch(path.href,{credentials:'same-origin',cache:'no-cache'});
         if (!response.ok || new URL(response.url).origin !== location.origin) throw Error('Quote section unavailable');
         const source = new DOMParser().parseFromString(await response.text(),'text/html');
         const section = source.querySelector('section[data-cuk-configurator]');
@@ -84,7 +121,8 @@
         node.querySelectorAll('script').forEach(script=>script.remove());
         node.dataset.cukInlineFabric = id;
         await Promise.all(['curtainsuk-storefront.css','curtainsuk-premium.css',
-          ...(node.dataset.roomsEnabled === 'true' ? ['curtainsuk-rooms.css'] : [])].map(file=>quoteAsset(source,file,'link[rel="stylesheet"][href]')));
+          ...(node.dataset.roomsEnabled === 'true' ? ['curtainsuk-rooms.css'] : [])].map(file=>quoteAsset(source,file,'link[rel="stylesheet"][href]',
+            file === 'curtainsuk-premium.css' ? root.dataset.quoteCss : undefined)));
         const script = file=>quoteAsset(source,file,'script[src]');
         if (node.dataset.roomsEnabled === 'true' && !window.CurtainsUKRoomsFlow) await script('curtainsuk-rooms.js');
         if (!window.CurtainsUKMtmConfigurator) await script('curtainsuk-mtm-configurator.js');
@@ -93,7 +131,7 @@
         panel.prepend(node);
         window.CurtainsUKConfiguratorPresentation.mount(node);
         await window.CurtainsUKConfigurator.mount(node);
-        if (location.hash === '#cuk-inline-curtain-quote') panel.scrollIntoView({block:'start'});
+        if (location.hash === '#cuk-inline-curtain-quote') jumpToQuote();
       } catch { /* The full quote link remains usable if assets cannot load. */ }
     }
   }

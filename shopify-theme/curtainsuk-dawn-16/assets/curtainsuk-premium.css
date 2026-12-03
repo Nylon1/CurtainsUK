@@ -528,9 +528,10 @@
 .cuk-quick-price--compact .cuk-form > * { grid-column: 1 / -1; }
 .cuk-quick-price--compact .cuk-form > .cuk-compact-price { grid-column: 1; align-self: center; }
 .cuk-quick-price--compact .cuk-form > .cuk-compact-submit { grid-column: 2; align-self: center; }
-.cuk-quote-frame :is(.shopify-section-group-header-group,.shopify-section-group-footer-group) { display: none !important; }
-.cuk-quote-frame .cuk-quick-price--embedded { padding-block: .4rem; }
-.cuk-quote-frame .cuk-quick-price--embedded .cuk-wrap { width: 100%; padding-inline: .3rem; }
+.cuk-quick-price--embedded { padding-block: .4rem; }
+.cuk-quick-price--embedded .cuk-wrap { width: 100%; padding-inline: .3rem; }
+.cuk-quick-price--embedded .cuk-layout { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+.cuk-quick-price--embedded .cuk-result { position: static; }
 .cuk-compact-price__display { display: grid; line-height: 1.12; gap: .25rem; }
 .cuk-compact-price__label { font-size: 1.35rem; font-weight: 650; }
 .cuk-compact-price__amount { color: #173e35; font-size: 2.5rem; font-variant-numeric: tabular-nums; }

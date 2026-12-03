@@ -3,7 +3,28 @@
 (() => {
   'use strict';
   const validFabric = /^[A-Za-z0-9][A-Za-z0-9-]{0,149}$/;
-  function compactQuote(root, links, id) {
+  const loadedAssets = new Map();
+  function quoteAsset(documentSource, file, selector) {
+    const attr = selector === 'script[src]' ? 'src' : 'href';
+    const address = [...documentSource.querySelectorAll(selector)]
+      .map(node => new URL(node.getAttribute(attr),location.origin))
+      .find(url => url.origin === location.origin && url.pathname.startsWith('/cdn/shop/') && url.pathname.endsWith('/assets/' + file));
+    if (!address) return Promise.reject(Error('Quote asset not found'));
+    if (!loadedAssets.has(file)) {
+      const existing = [...document.querySelectorAll(selector)].some(node => node[attr] === address.href);
+      if (existing) return Promise.resolve();
+      loadedAssets.set(file,new Promise((resolve,reject) => {
+        const element = document.createElement(attr === 'src' ? 'script' : 'link');
+        element[attr] = address.href;
+        if (attr === 'href') element.rel = 'stylesheet';
+        element.onload = resolve;
+        element.onerror = reject;
+        document.head.append(element);
+      }));
+    }
+    return loadedAssets.get(file);
+  }
+  async function compactQuote(root, links, id) {
     const params = new URLSearchParams(location.search);
     if (params.get('density') !== 'compact') return;
     const purchase = root.querySelector('.cuk-profile__purchase');
@@ -13,7 +34,7 @@
     panel.setAttribute('aria-label','Get a curtain price on this page');
     panel.style.scrollMarginTop = 'var(--header-height, 8rem)';
     const path = new URL('/pages/curtain-visualiser',location.origin);
-    for (const [key,value] of Object.entries({fabric:id,window:'standard-window',layout:'quick',density:'compact',embed:'fabric-detail'})) path.searchParams.set(key,value);
+    for (const [key,value] of Object.entries({fabric:id,window:'standard-window',layout:'quick',density:'compact'})) path.searchParams.set(key,value);
     try {
       const previous = new URL(params.get('returnTo') || '',location.origin);
       if (previous.origin === location.origin && previous.pathname === '/pages/fabric-library' && previous.searchParams.get('view') === 'browse-fabrics') {
@@ -21,38 +42,34 @@
       }
     } catch { /* The quote provides a safe Browse Fabrics fallback. */ }
     const fallback = document.createElement('a');
-    const standalone = new URL(path.href);
-    standalone.searchParams.delete('embed');
-    fallback.href = standalone.href;
+    fallback.href = path.href;
     fallback.textContent = 'Open the curtain price form on its own';
     fallback.className = 'cuk-profile__button cuk-profile__button--secondary';
-    const frame = document.createElement('iframe');
-    frame.title = 'Curtain price for ' + (root.querySelector('h1')?.textContent.trim() || 'this fabric');
-    frame.loading = 'lazy';
-    frame.style.cssText = 'display:block;width:100%;height:620px;border:0';
-    window.addEventListener('message', event => {
-      if (event.origin !== location.origin || event.source !== frame.contentWindow
-        || event.data?.type !== 'curtainsuk-compact-quote-height') return;
-      const height = event.data.height;
-      if (Number.isSafeInteger(height) && height >= 200 && height <= 4500) frame.style.height = height + 'px';
-    });
-    // The existing Add to my order flow owns mutations. If it successfully
-    // opens the storefront cart in the frame, show that cart at page level.
-    frame.addEventListener('load', () => {
-      try {
-        const destination = new URL(frame.contentWindow.location.href);
-        if (destination.origin === location.origin && destination.pathname === '/pages/build-my-rooms' && destination.searchParams.has('added')) {
-          location.assign(destination.href);
-        }
-      } catch { /* A cross-origin frame must not navigate the parent. */ }
-    });
-    frame.src = path.href;
-    panel.append(frame,fallback);
+    panel.append(fallback);
     purchase.after(panel);
     for (const link of links) link.href = '#cuk-inline-curtain-quote';
-    if (location.hash === '#cuk-inline-curtain-quote') {
-      requestAnimationFrame(() => panel.scrollIntoView({block:'start'}));
-    }
+    if (location.hash === '#cuk-inline-curtain-quote') panel.scrollIntoView({block:'start'});
+    try {
+      const response = await fetch(path.href,{credentials:'same-origin'});
+      if (!response.ok || new URL(response.url).origin !== location.origin) throw Error('Quote section unavailable');
+      const source = new DOMParser().parseFromString(await response.text(),'text/html');
+      const section = source.querySelector('section[data-cuk-configurator]');
+      if (!section?.querySelector('form.cuk-form')) throw Error('Quote controls missing');
+      const node = document.importNode(section,true);
+      node.querySelectorAll('script').forEach(script=>script.remove());
+      node.dataset.cukInlineFabric = id;
+      await Promise.all(['curtainsuk-storefront.css','curtainsuk-premium.css',
+        ...(node.dataset.roomsEnabled === 'true' ? ['curtainsuk-rooms.css'] : [])].map(file=>quoteAsset(source,file,'link[rel="stylesheet"][href]')));
+      const script = file=>quoteAsset(source,file,'script[src]');
+      if (node.dataset.roomsEnabled === 'true' && !window.CurtainsUKRoomsFlow) await script('curtainsuk-rooms.js');
+      if (!window.CurtainsUKMtmConfigurator) await script('curtainsuk-mtm-configurator.js');
+      if (!window.CurtainsUKConfiguratorPresentation) await script('curtainsuk-premium.js');
+      if (!window.CurtainsUKConfigurator) await script('curtainsuk-storefront.js');
+      panel.prepend(node);
+      window.CurtainsUKConfiguratorPresentation.mount(node);
+      await window.CurtainsUKConfigurator.mount(node);
+      if (location.hash === '#cuk-inline-curtain-quote') panel.scrollIntoView({block:'start'});
+    } catch { /* The full quote link remains usable if assets cannot load. */ }
   }
 
   async function check(root) {

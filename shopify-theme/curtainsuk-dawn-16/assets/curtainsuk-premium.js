@@ -241,15 +241,51 @@
   function quickFabric(root, form, wrap) {
     if (!wrap) return;
     const select = form.elements.fabricId;
+    const label = wrap.querySelector('label');
+    const browse = wrap.querySelector('[data-cuk-browse-fabrics]');
+    const picker = quickNode('div','cuk-quick-price__fabric-picker');
+    const bar = quickNode('div','cuk-quick-price__fabric-bar');
     const swatch = quickNode('img','cuk-quick-price__swatch');
+    const name = quickNode('span','cuk-quick-price__fabric-name');
+    const change = quickNode('button','cuk-quick-price__change-fabric','Change fabric');
+    change.type = 'button';
+    picker.id = select.id + '-picker';
+    change.setAttribute('aria-controls',picker.id);
     swatch.alt = '';
     swatch.hidden = true;
     swatch.addEventListener('error', () => { swatch.hidden = true; });
-    wrap.prepend(swatch);
-    const change = wrap.querySelector('[data-cuk-browse-fabrics]');
-    if (change) change.textContent = 'Change fabric';
+    if (label) picker.append(label);
+    picker.append(select);
+    if (browse) picker.append(browse);
+    bar.append(swatch,name,change);
+    wrap.prepend(bar,picker);
+
+    let expanded = false;
+    const sync = () => {
+      const option = select.selectedOptions[0];
+      const selected = !!select.value && !!option;
+      const parts = selected ? option.textContent.trim().split(' · ') : [];
+      const title = parts.length >= 3 ? parts.slice(1).join(' · ') : parts.join('');
+      name.textContent = title;
+      bar.hidden = !selected;
+      picker.hidden = selected && !expanded;
+      change.setAttribute('aria-expanded',String(selected && expanded));
+      wrap.classList.toggle('cuk-quick-price__fabric--chosen',selected);
+    };
+    change.addEventListener('click', () => {
+      expanded = !expanded;
+      sync();
+      if (expanded) select.focus({preventScroll:true});
+    });
+    // Keep original validation focus working even when the picker is collapsed.
+    root.addEventListener('cuk:configuration-field-needed', (event) => {
+      if (event.detail?.field !== 'fabricId') return;
+      expanded = true;
+      sync();
+    },true);
     let last = '', generation = 0;
     const paint = async () => {
+      sync();
       const fabric = select.value;
       if (fabric === last) return;
       last = fabric;

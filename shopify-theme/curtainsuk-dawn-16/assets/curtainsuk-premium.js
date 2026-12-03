@@ -235,12 +235,12 @@
     for (const input of [basis, heading, windowType]) new MutationObserver(update).observe(input,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
     form.addEventListener('change', () => queueMicrotask(update));
     update();
-    return {focus};
+    return {focus, host, help};
   }
 
   function pinQuickFabric(root, wrap) {
     const builder = wrap.closest('[data-cuk-configurator-builder]');
-    if (!builder || !window.matchMedia) return () => {};
+    if (!builder || !window.matchMedia || (window.parent !== window && new URLSearchParams(location.search).get('embed') === 'fabric-detail')) return () => {};
     const screen = window.matchMedia('(min-height: 481px)');
     const navigation = document.querySelector('.section-cuk-header') || document.querySelector('.shopify-section-header-sticky');
     // Keep the original picker inside the form. The slot holds its place while
@@ -294,7 +294,7 @@
     return schedule;
   }
 
-  function quickFabric(root, form, wrap) {
+  function quickFabric(root, form, wrap, compact = false) {
     if (!wrap) return;
     const select = form.elements.fabricId;
     const label = wrap.querySelector('label');
@@ -303,10 +303,26 @@
     const bar = quickNode('div','cuk-quick-price__fabric-bar');
     const swatch = quickNode('img','cuk-quick-price__swatch');
     const name = quickNode('span','cuk-quick-price__fabric-name');
-    const change = quickNode('button','cuk-quick-price__change-fabric','Change fabric');
-    change.type = 'button';
-    picker.id = select.id + '-picker';
-    change.setAttribute('aria-controls',picker.id);
+    const change = quickNode(compact ? 'a' : 'button','cuk-quick-price__change-fabric','Change fabric');
+    if (compact) {
+      const params = new URLSearchParams(location.search);
+      change.href = '/pages/fabric-library?view=browse-fabrics&density=compact';
+      try {
+        const previous = new URL(params.get('returnTo') || '',location.origin);
+        if (previous.origin === location.origin && previous.pathname === '/pages/fabric-library' &&
+            previous.searchParams.get('view') === 'browse-fabrics') {
+          previous.searchParams.set('density','compact');
+          change.href = previous.pathname + previous.search;
+        }
+      } catch { /* Keep the verified fallback for invalid return paths. */ }
+      change.target = '_top';
+      // If there is no selected fabric yet, keep the native selector in reach.
+      if (browse) { browse.href = change.href; browse.target = '_top'; }
+    } else {
+      change.type = 'button';
+      picker.id = select.id + '-picker';
+      change.setAttribute('aria-controls',picker.id);
+    }
     swatch.alt = '';
     swatch.hidden = true;
     swatch.addEventListener('error', () => { swatch.hidden = true; });
@@ -326,11 +342,11 @@
       name.textContent = title;
       bar.hidden = !selected;
       picker.hidden = selected && !expanded;
-      change.setAttribute('aria-expanded',String(selected && expanded));
+      if (!compact) change.setAttribute('aria-expanded',String(selected && expanded));
       wrap.classList.toggle('cuk-quick-price__fabric--chosen',selected);
       refreshPin();
     };
-    change.addEventListener('click', () => {
+    if (!compact) change.addEventListener('click', () => {
       expanded = !expanded;
       sync();
       if (expanded) select.focus({preventScroll:true});
@@ -414,7 +430,59 @@
     root.querySelector('[data-cuk-configurator-builder]')?.after(nav);
   }
 
-  function renderQuickPrice(root, form) {
+  function renderCompactPrice(root, form, button, dimensions, measurement) {
+    const result = root.querySelector('[data-cuk-result]');
+    const price = result?.querySelector('[data-cuk-result-price]');
+    const outcome = result?.querySelector('[data-cuk-result-outcome]');
+    if (!button || !price || !outcome || !dimensions || !measurement) return;
+    root.classList.add('cuk-quick-price--compact');
+
+    const guide = quickNode('details','cuk-compact-guide');
+    guide.append(quickNode('summary','','How to measure'),measurement.help);
+    for (const hint of measurement.host.querySelectorAll(':scope > .cuk-hint')) guide.append(hint);
+    dimensions.append(guide);
+
+    const priceRow = quickNode('div','cuk-compact-price');
+    const display = quickNode('div','cuk-compact-price__display');
+    const caption = quickNode('span','cuk-compact-price__label','Curtain price');
+    const amount = quickNode('strong','cuk-compact-price__amount','—');
+    const delivery = quickNode('small','','Delivery shown separately');
+    delivery.hidden = true;
+    display.append(caption,amount,delivery);
+    priceRow.append(display);
+    button.before(priceRow);
+    // Keep the original button a direct form child for existing quote handling.
+    button.classList.add('cuk-compact-submit');
+    const sync = () => {
+      const exact = !result.hidden && outcome.textContent.trim() === 'INSTANT PRICE' && price.textContent.trim();
+      const next = exact || '—';
+      if (amount.textContent !== next) amount.textContent = next;
+      delivery.hidden = !exact;
+    };
+    // The full quote remains the existing live region. This is just a visual
+    // readout of its current amount, never a second calculation or estimate.
+    const watch = new MutationObserver(sync);
+    watch.observe(result,{attributes:true,attributeFilter:['hidden']});
+    watch.observe(price,{childList:true,subtree:true,characterData:true});
+    watch.observe(outcome,{childList:true,subtree:true,characterData:true});
+    sync();
+
+    if (window.parent !== window && new URLSearchParams(location.search).get('embed') === 'fabric-detail') {
+      root.classList.add('cuk-quick-price--embedded');
+      document.documentElement.classList.add('cuk-quote-frame');
+      // Use the same quote and availability logic in the detail page; notify
+      // the parent only of the panel height, never of shopper data.
+      const tellParent = () => window.parent.postMessage({
+        type:'curtainsuk-compact-quote-height',
+        height:Math.ceil(root.getBoundingClientRect().height)
+      },location.origin);
+      if (window.ResizeObserver) new ResizeObserver(tellParent).observe(root);
+      window.addEventListener('load',tellParent,{once:true});
+      tellParent();
+    }
+  }
+
+  function renderQuickPrice(root, form, compact = false) {
     // Presentation only: keep the same controls, values, validation and submit handler.
     root.classList.add('cuk-quick-price');
     const title = root.querySelector('h1');
@@ -447,8 +515,9 @@
     setLegend(choices, 'Curtain options');
     choices?.classList.add('cuk-quick-price__options');
     const hardwareControls = quickMeasure(root, form);
-    quickFabric(root, form, fabric);
+    quickFabric(root, form, fabric, compact);
     quickPriceLinks(root, form);
+    if (compact) renderCompactPrice(root,form,button,dimensions,hardwareControls);
     for (const field of ['widthCm', 'dropCm']) form.elements[field]?.setAttribute('inputmode', 'decimal');
 
     // Only tuck away this question when the existing configurator selected its standard route.
@@ -495,7 +564,9 @@
     form.dataset.wizardReady = 'true';
     const quoteParams = new URLSearchParams(location.search);
     if (useQuickPriceLayout(root, quoteParams)) {
-      renderQuickPrice(root, form);
+      const compact = quoteParams.get('density') === 'compact'
+        && (quoteParams.get('window') || root.dataset.windowSlug) === 'standard-window';
+      renderQuickPrice(root, form, compact);
       return;
     }
     root.classList.add('cuk-wizard');

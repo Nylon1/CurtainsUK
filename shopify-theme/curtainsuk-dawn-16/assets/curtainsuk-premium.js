@@ -240,7 +240,7 @@
 
   function pinQuickFabric(root, wrap) {
     const builder = wrap.closest('[data-cuk-configurator-builder]');
-    if (!builder || !window.matchMedia || (window.parent !== window && new URLSearchParams(location.search).get('embed') === 'fabric-detail')) return () => {};
+    if (!builder || !window.matchMedia || root.dataset.cukInlineFabric) return () => {};
     const screen = window.matchMedia('(min-height: 481px)');
     const navigation = document.querySelector('.section-cuk-header') || document.querySelector('.shopify-section-header-sticky');
     // Keep the original picker inside the form. The slot holds its place while
@@ -467,19 +467,7 @@
     watch.observe(outcome,{childList:true,subtree:true,characterData:true});
     sync();
 
-    if (window.parent !== window && new URLSearchParams(location.search).get('embed') === 'fabric-detail') {
-      root.classList.add('cuk-quick-price--embedded');
-      document.documentElement.classList.add('cuk-quote-frame');
-      // Use the same quote and availability logic in the detail page; notify
-      // the parent only of the panel height, never of shopper data.
-      const tellParent = () => window.parent.postMessage({
-        type:'curtainsuk-compact-quote-height',
-        height:Math.ceil(root.getBoundingClientRect().height)
-      },location.origin);
-      if (window.ResizeObserver) new ResizeObserver(tellParent).observe(root);
-      window.addEventListener('load',tellParent,{once:true});
-      tellParent();
-    }
+    if (root.dataset.cukInlineFabric) root.classList.add('cuk-quick-price--embedded');
   }
 
   function renderQuickPrice(root, form, compact = false) {
@@ -558,14 +546,14 @@
     return (params.get('window') || root.dataset.windowSlug || rememberedWindow || 'standard-window') === 'standard-window';
   }
 
-  document.querySelectorAll('[data-cuk-configurator]').forEach((root) => {
+  function mountConfiguratorPresentation(root) {
     const form = root.querySelector('form.cuk-form');
     if (!form || form.dataset.wizardReady) return;
     form.dataset.wizardReady = 'true';
     const quoteParams = new URLSearchParams(location.search);
-    if (useQuickPriceLayout(root, quoteParams)) {
-      const compact = quoteParams.get('density') === 'compact'
-        && (quoteParams.get('window') || root.dataset.windowSlug) === 'standard-window';
+    if (root.dataset.cukInlineFabric || useQuickPriceLayout(root, quoteParams)) {
+      const compact = Boolean(root.dataset.cukInlineFabric) || (quoteParams.get('density') === 'compact'
+        && (quoteParams.get('window') || root.dataset.windowSlug) === 'standard-window');
       renderQuickPrice(root, form, compact);
       return;
     }
@@ -797,5 +785,7 @@
       }
     });
     show(step, false);
-  });
+  }
+  window.CurtainsUKConfiguratorPresentation = {mount:mountConfiguratorPresentation};
+  document.querySelectorAll('[data-cuk-configurator]').forEach(mountConfiguratorPresentation);
 })();

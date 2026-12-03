@@ -658,6 +658,7 @@
   }
 
   function syncConfiguratorUrl(form) {
+    if (form.closest('[data-cuk-inline-fabric]')) return;
     const url = new URL(location.href);
     if (form.elements.windowSlug.value) url.searchParams.set("window", form.elements.windowSlug.value);
     else url.searchParams.delete("window");
@@ -879,8 +880,8 @@
   }
 
   async function initConfigurator(root) {
-    const resume = reviewedResumeCapability();
-    if (await initReviewedAcceptance(root, resume)) return;
+    const inlineFabric = root.dataset.cukInlineFabric;
+    if (!inlineFabric && await initReviewedAcceptance(root, reviewedResumeCapability())) return;
     const form = root.querySelector(".cuk-form");
     const reviewForm = root.querySelector("[data-cuk-review-form]");
     const reviewConfirmation = root.querySelector("[data-cuk-review-confirmation]");
@@ -889,7 +890,7 @@
     const result = root.querySelector("[data-cuk-result]");
     const windowSelect = form.elements.windowSlug;
     const fabricSelect = form.elements.fabricId;
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(inlineFabric ? {fabric:inlineFabric,window:'standard-window'} : location.search);
     const mtm = window.CurtainsUKMtmConfigurator;
     if (!mtm) {
       errorBox.textContent = 'The curtain options could not load. Please refresh this page before checking a price.';
@@ -937,7 +938,7 @@
       try { if (roomsFresh) localStorage.removeItem(EVALUATION_KEY); window.CurtainsUKRoomsFlow.prepare(root); }
       catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; form.querySelector('button[type=submit]').disabled = true; return; }
     }
-    const requestedWindow = roomsFresh ? "" : (orderEdit ? remembered.windowSlug : (params.get("window") || root.dataset.windowSlug || remembered.windowSlug || "standard-window"));
+    const requestedWindow = roomsFresh ? (inlineFabric ? "standard-window" : "") : (orderEdit ? remembered.windowSlug : (params.get("window") || root.dataset.windowSlug || remembered.windowSlug || "standard-window"));
     windowSelect.value = AUTOMATED_MTM_WINDOWS.has(requestedWindow) ? requestedWindow : "";
     const configurableFabrics = catalog.fabrics.filter((item) => item.configurable === true || item.selectableForReview === true);
     fabricSelect.value = configurableFabrics.some((item) => item.id === requestedFabric)
@@ -963,7 +964,7 @@
     });
     rememberProject(projectSnapshot(form, root));
     syncConfiguratorUrl(form);
-    if (roomsFresh) {
+    if (roomsFresh && !inlineFabric) {
       const clean = new URL(location.href);
       clean.searchParams.delete('rooms_new');
       clean.searchParams.delete('window');
@@ -1409,7 +1410,13 @@
     return api;
   }
   window.CurtainsUKFabricBrowser = { mount: mountFabricBrowser };
-  document.querySelectorAll("[data-cuk-configurator]").forEach(initConfigurator);
+  const configuratorInstances = new WeakMap();
+  function mountConfigurator(root) {
+    if (!configuratorInstances.has(root)) configuratorInstances.set(root,initConfigurator(root));
+    return configuratorInstances.get(root);
+  }
+  window.CurtainsUKConfigurator = {mount:mountConfigurator};
+  document.querySelectorAll("[data-cuk-configurator]").forEach(mountConfigurator);
   document.querySelectorAll("[data-cuk-fabric-browser]").forEach(root => { if (!root.hasAttribute('data-cuk-browser-deferred')) mountFabricBrowser(root); });
   renderBaskets();
 })();

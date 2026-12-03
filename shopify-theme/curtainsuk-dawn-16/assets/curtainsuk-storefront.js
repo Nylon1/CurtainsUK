@@ -394,6 +394,12 @@
       if (!field) { field = document.createElement("input"); field.type = "hidden"; field.name = key; filters.append(field); }
       field.value = values.join(",");
     }
+    let availability = filters.elements.availability;
+    if (!availability) {
+      availability = document.createElement('input');
+      availability.type = 'hidden'; availability.name = 'availability'; filters.append(availability);
+    }
+    availability.value = params.get('availability') === 'CURRENT' ? 'CURRENT' : '';
     const guidePrice = filters.elements.guidePrice;
     if (guidePrice) guidePrice.value = BROWSE_GUIDE_BANDS.has(params.get("guidePrice")) ? params.get("guidePrice") : "";
     if (filters.elements.query) filters.elements.query.value = (params.get("query") || "").trim().slice(0, 100);

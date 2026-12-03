@@ -200,3 +200,16 @@
 
 @media(hover:hover){.cuk-browse-hero__fabrics figure:hover{transform:translateY(-10px) rotate(0deg)}}
 @media(prefers-reduced-motion:reduce){.cuk-browse-hero__fabrics figure{transition:none}.cuk-browse-hero__fabrics figure:hover{transform:none}}
+
+/* Compact buying hierarchy; smaller links retain large keyboard/touch targets. */
+[data-cuk-shopping] .cuk-browse-sticky-stock{flex:none;min-height:44px;padding:8px 11px;border:1px solid #64785a;border-radius:8px;background:#fff;color:#284d3b;font:600 13px/1.3 Arial,sans-serif;cursor:pointer;white-space:nowrap}
+[data-cuk-shopping] .cuk-browse-sticky-stock[aria-pressed="true"]{background:#284d3b;color:#fff;border-color:#284d3b}
+.cuk-fabric-journey--compact>.cuk-fabric-journey__step--buy,.cuk-fabric-journey--compact>.cuk-fabric-journey__step--sample{grid-template-columns:minmax(0,1fr)}
+[data-cuk-shopping] .cuk-fabric-journey--compact .cuk-action-status{margin:0;color:#304a3c;font-size:13px;font-weight:600}
+.cuk-fabric-journey--compact>.cuk-fabric-journey__step--explore{display:flex;flex-wrap:wrap;gap:2px 16px}
+[data-cuk-shopping] .cuk-fabric-journey--compact .cuk-fabric-journey__step--explore>a,.cuk-fabric-peek__actions .cuk-fabric-journey__step--explore>a{display:inline-flex;align-items:center;min-height:44px;width:auto;padding:0;color:#244735;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+[data-cuk-shopping] .cuk-fabric .cuk-fabric__body [data-jane-fabric-link]{display:inline-flex;align-items:center;justify-content:flex-start;min-height:44px;width:auto;padding:0;background:none;border:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font-size:13px;color:#244735!important}
+[data-cuk-shopping] .cuk-fabric .cuk-fabric__body [data-jane-fabric-link]::before{display:none}
+@media(max-width:400px){[data-cuk-shopping] .cuk-browse-sticky-stock{padding-inline:8px;font-size:12px}}
+[data-cuk-shopping] .cuk-fabric-journey--compact .cuk-fabric-journey__step--buy>a.cuk-button,.cuk-fabric-peek__actions .cuk-fabric-journey--compact .cuk-fabric-journey__step--buy>a.cuk-button{background:#173c35;color:#fff!important;border-color:#173c35;text-decoration:none}
+[data-cuk-shopping] .cuk-fabric-journey--compact .cuk-fabric-journey__step--buy>a.cuk-button:hover,.cuk-fabric-peek__actions .cuk-fabric-journey--compact .cuk-fabric-journey__step--buy>a.cuk-button:hover{background:#28584c;color:#fff!important}

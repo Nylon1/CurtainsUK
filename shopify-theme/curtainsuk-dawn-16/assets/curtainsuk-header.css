@@ -205,3 +205,20 @@
 [data-cuk-nav-colour="white-cream"]{background:#eee9dc}[data-cuk-nav-colour="beige-taupe"]{background:#b9aa96}[data-cuk-nav-colour="blue"]{background:#567f9a}[data-cuk-nav-colour="green"]{background:#71816b}[data-cuk-nav-colour="grey"]{background:#959693}[data-cuk-nav-colour="pink"]{background:#c991a3}[data-cuk-nav-colour="red"]{background:#9b4945}[data-cuk-nav-colour="purple"]{background:#89758d}[data-cuk-nav-colour="black"]{background:#333630}[data-cuk-nav-colour="brown"]{background:#806651}[data-cuk-nav-colour="orange"]{background:#c78450}[data-cuk-nav-colour="yellow-gold"]{background:#cfb66c}[data-cuk-nav-colour="neutral"]{background:#d7ccba}[data-cuk-nav-colour="multicolour"]{background:linear-gradient(135deg,#829a84,#c8979e,#d4b86f)}
 
 .cuknav .cuknav__desktop > .cuknav__list:has(.cuk-fabric-search-menu){flex-wrap:wrap;column-gap:clamp(2px,.55vw,10px)}
+
+/* Homepage sale uses the existing offer switch without taking a separate row. */
+.cuknav__sale-badge{display:none}
+body:has([data-cuk-home-nav-sale]) .cuknav__sale-badge{box-sizing:border-box;display:inline-flex;flex:none;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;margin-right:3px;border-radius:50%;border:1px solid #e9bbb0;background:#793a37;color:#fff;font:600 9px/1.02 Arial,sans-serif;text-align:center;text-decoration:none}
+body:has([data-cuk-home-nav-sale]) .cuknav__sale-badge strong{font-size:15px;line-height:1.04}
+body:has([data-cuk-home-nav-sale]) .cuknav__sale-badge:hover{background:#8b4841}
+body:has([data-cuk-home-nav-sale]) .cuknav__sale-badge:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:1380px){
+  body:has([data-cuk-home-nav-sale]) .cuknav__bar{grid-template-columns:48px minmax(0,1fr) 193px}
+  body:has([data-cuk-home-nav-sale]) .cuknav__brand{max-width:100%}
+  body:has([data-cuk-home-nav-sale]) .cuknav__brand img{max-width:min(100%,150px)}
+}
+@media(max-width:600px){
+  body:has([data-cuk-home-nav-sale]) .cuknav__bar{grid-template-columns:42px minmax(0,1fr) 175px}
+  body:has([data-cuk-home-nav-sale]) .cuknav__brand img{max-width:min(100%,120px)}
+  body:has([data-cuk-home-nav-sale]) .cuknav__brand{font-size:clamp(17px,6vw,28px)}
+}

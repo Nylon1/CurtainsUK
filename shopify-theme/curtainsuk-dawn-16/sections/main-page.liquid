@@ -21,6 +21,19 @@
   </h1>
   <div class="rte{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
     {{ page.content }}
+    {% if page.handle == 'made-to-measure-orders' %}
+      <section id="workmanship-guarantee" aria-labelledby="cuk-workmanship-guarantee-title" style="scroll-margin-top: 200px;">
+        <h2 id="cuk-workmanship-guarantee-title">5-year curtain workmanship guarantee</h2>
+        <p>Our free guarantee covers workmanship defects in made-to-measure curtains ordered from CurtainsUK on or after 3 December 2026 and delivered in mainland UK. It lasts five years from the date we deliver your curtains.</p>
+        <h3>What it covers</h3>
+        <p>Faults in how we make the curtains, such as stitching, hems, headings or how a lining is attached.</p>
+        <h3>What it does not cover</h3>
+        <p>The fabric itself, including fading; normal wear; damage caused by incorrect fitting, care or alterations; or tracks and motors.</p>
+        <h3>How to make a claim</h3>
+        <p>Email <a href="mailto:support@curtainsuk.com">support@curtainsuk.com</a> with your order number and a description of the fault. Photos are helpful if you can provide them. For a valid claim we will repair or remake the affected curtains at no cost to you, including any collection and return delivery we arrange.</p>
+        <p>The guarantor is Apex Curtains Ltd trading as Curtains UK, 36–44 Bolton Road, Blackburn, BB2 3FA. This guarantee does not affect your statutory rights.</p>
+      </section>
+    {% endif %}
   </div>
 </div>
 {% endunless %}

@@ -59,6 +59,11 @@
         <a href="{{ routes.root_url }}#curtainsuk-help">Contact</a>
       </nav>
       <div class="cuknav__tools">
+        {% if request.page_type == 'index' %}
+          <a class="cuknav__sale-badge" href="/pages/fabric-library?view=browse-fabrics" aria-label="{{ 'homepage_features.sale.saving' | t | escape }}: {{ 'homepage_features.sale.product' | t | escape }}">
+            <span aria-hidden="true">Up to</span><strong aria-hidden="true">25%</strong><span aria-hidden="true">off</span>
+          </a>
+        {% endif %}
         {% if page.handle == 'room-visualiser' or page.handle == 'cushion-studio' or page.handle == 'hotel-design-studio' or page.handle == 'smart-track-studio' %}<a class="cuknav__call-mini" href="tel:+448007720367" aria-label="Call CurtainsUK on 0800 772 0367, Monday to Friday, 9am to 5pm">Call</a>{% endif %}
         <a href="{{ routes.search_url }}" class="cuknav__icon" aria-label="Search" aria-controls="CukSearch-{{ section.id }}" aria-expanded="false" data-open="search">
           {{ 'icon-search.svg' | inline_asset_content }}

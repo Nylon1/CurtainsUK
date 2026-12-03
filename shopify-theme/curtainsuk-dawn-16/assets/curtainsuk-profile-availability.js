@@ -24,7 +24,8 @@
     }
     return loadedAssets.get(file);
   }
-  function compactQuote(root, links, id) {
+  function compactQuote(root, links, id, anchor = '.cuk-profile__purchase') {
+    if (!validFabric.test(id) || !links.length || root.querySelector('#cuk-inline-curtain-quote')) return;
     const params = new URLSearchParams(location.search);
     const windowType = params.get('window');
     const fragment = new URLSearchParams(location.hash.slice(1));
@@ -34,7 +35,7 @@
     // Keep existing configuration and staff review resumes on their original surface.
     try { if (sessionStorage.getItem('curtainsuk_staging_review_resume_v1')) return; }
     catch { /* Storage restrictions should not prevent opening a new quote. */ }
-    const purchase = root.querySelector('.cuk-profile__purchase');
+    const purchase = root.querySelector(anchor);
     if (!purchase) return;
     const panel = document.createElement('section');
     panel.id = 'cuk-inline-curtain-quote';
@@ -132,6 +133,13 @@
       setStatus('Fabric stock could not be confirmed. Refresh to try again.');
     }
   }
+  // The legacy library detail has already checked the same exact retail fabric.
+  window.CurtainsUKFabricQuote = { mountRetailDetail(root, fabric) {
+    const params = new URLSearchParams(location.search);
+    if (location.pathname !== '/pages/fabric-library' || params.get('view') !== 'browse-fabrics'
+      || !fabric || fabric.id !== params.get('fabric') || fabric.orderReady !== true) return;
+    compactQuote(root,[...root.querySelectorAll('a[data-cuk-curtain-price]')],fabric.id,'[data-cuk-retail-quote-anchor]');
+  } };
   function scan(scope = document) {
     scope.querySelectorAll('[data-cuk-canonical-fabric-detail]').forEach(root => {
       if (root.dataset.cukCurtainChecked) return;

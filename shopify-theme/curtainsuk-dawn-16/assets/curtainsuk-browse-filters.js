@@ -96,6 +96,13 @@
     mountStickyFilters(root, form);
     const discovery = (catalog.facets?.discovery || []).filter(dimension => dimension.active && dimension.options?.length);
     const byKey = Object.fromEntries(discovery.map(dimension => [dimension.key, dimension]));
+    const availability = form.elements.availability;
+    if (availability?.value === 'CURRENT') {
+      const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'cuk-filter-chip';
+      chip.dataset.filterKey = 'availability'; chip.dataset.filterValue = 'CURRENT';
+      chip.textContent = 'In stock only ×'; chip.setAttribute('aria-label', 'Remove In stock only filter');
+      chip.addEventListener('click', () => writeValues(availability, [], form)); chips.push(chip);
+    }
     const focused = host.contains(document.activeElement) ? document.activeElement : null;
     const focusedChoice = focused?.dataset?.choice;
     const focusedGroup = focused?.tagName === 'SUMMARY' ? focused.closest('[data-facet-key]')?.dataset.facetKey : null;
@@ -187,17 +194,24 @@
       const choices = document.createElement('div'); choices.className = 'cuk-browse-sticky-choices';
       const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'cuk-browse-sticky-clear';
       clear.textContent = 'Clear all'; clear.addEventListener('click', () => form.reset());
-      bar.append(refine, choices, clear); form.after(bar);
+      const stock = document.createElement('button'); stock.type = 'button'; stock.className = 'cuk-browse-sticky-stock';
+      stock.textContent = 'In stock only'; stock.setAttribute('aria-pressed', 'false');
+      stock.addEventListener('click', () => {
+        const field = form.elements.availability;
+        if (field) writeValues(field, field.value === 'CURRENT' ? [] : ['CURRENT'], form);
+      });
+      bar.append(refine, stock, choices, clear); form.after(bar);
       const header = document.querySelector('.section-cuk-header');
       const measureHeader = () => root.style.setProperty('--cuk-filter-sticky-top', `${header?.getBoundingClientRect().height || 0}px`);
       measureHeader();
       if (header && 'ResizeObserver' in window) new ResizeObserver(measureHeader).observe(header);
-      stickyFilters.set(root, {bar, refine, choices, clear});
+      stickyFilters.set(root, {bar, refine, stock, choices, clear});
     }
   }
   function renderStickyFilters(root, form, chips) {
     const state = stickyFilters.get(root);
     if (!state) return;
+    state.stock.setAttribute('aria-pressed', String(form.elements.availability?.value === 'CURRENT'));
     const active = state.choices.contains(document.activeElement) ? document.activeElement : null;
     const index = [...state.choices.children].indexOf(active);
     const copies = chips.map(chip => {
@@ -230,29 +244,33 @@
     const host = card.querySelector('.cuk-fabric__actions');
     if (!host) return;
     const details = host.querySelector('[data-cuk-view-fabric]');
-    if (details) details.textContent = 'View fabric ↗';
     const room = host.querySelector('a[href*="/pages/room-visualiser?fabric="]');
     const sample = host.querySelector('[data-sample],a[href*="intent=sample"]');
     const make = host.querySelector('[data-cuk-curtain-price],a[href*="curtain-visualiser"]');
-    const journey = document.createElement('div'); journey.className = 'cuk-fabric-journey';
-    for (const [number, title, nodes] of [
-      ['01', 'Discover it', [details, room]],
-      ['02', 'Feel it at home', [sample]],
-      ['03', 'Make it yours', [make]],
-    ]) {
-      const available = nodes.filter(Boolean); if (!available.length) continue;
-      const step = document.createElement('div'); step.className = 'cuk-fabric-journey__step';
-      const label = document.createElement('p');
-      const index = document.createElement('span'); index.textContent = number;
-      label.append(index, document.createTextNode(title)); step.append(label, ...available);
-      journey.append(step);
-    }
-    // Move the original nodes: sample handlers, session links and stock gates survive.
-    host.prepend(journey);
-    const estimate = card.querySelector('.cuk-curtain-estimate');
-    if (estimate && make) make.after(estimate);
     const stock = card.querySelector('.cuk-action-status');
-    if (stock && make) make.after(stock);
+    const estimate = card.querySelector('.cuk-curtain-estimate');
+    for (const [link, label] of [[details, 'View fabric'], [room, 'See it in a room']]) {
+      if (!link) continue;
+      link.classList.remove('cuk-button', 'cuk-button--secondary');
+      link.classList.add('cuk-text-link');
+      link.textContent = label;
+    }
+    if (sample && !sample.disabled) sample.textContent = 'Order a sample · £2.50';
+    const journey = document.createElement('div');
+    journey.className = 'cuk-fabric-journey cuk-fabric-journey--compact';
+    for (const [kind, nodes] of [
+      ['buy', [stock, estimate, make]],
+      ['sample', [sample]],
+      ['explore', [details, room]],
+    ]) {
+      const available = nodes.filter(Boolean);
+      if (!available.length) continue;
+      const step = document.createElement('div');
+      step.className = 'cuk-fabric-journey__step cuk-fabric-journey__step--' + kind;
+      step.append(...available); journey.append(step);
+    }
+    // Move original nodes so existing commerce and consultation handlers survive.
+    host.prepend(journey);
     const old = host.querySelector('.cuk-experience-actions');
     if (old && !old.children.length) old.remove();
   }
@@ -377,10 +395,10 @@
         const basis = document.createElement('small');
         const widthCm = Number.isFinite(estimate?.widthCm) && estimate.widthCm > 0 ? estimate.widthCm : 100;
         const dropCm = Number.isFinite(estimate?.dropCm) && estimate.dropCm > 0 ? estimate.dropCm : 100;
-        label.textContent = `${widthCm / 100} m × ${dropCm / 100} m pair estimate`;
+        label.textContent = estimate?.amountMinor ? `Example pair (${widthCm / 100} m × ${dropCm / 100} m)` : 'Made-to-measure price';
         basis.textContent = `${widthCm / 100} m track width × ${dropCm / 100} m finished drop · Pencil pleat · Standard lining`;
         const note = document.createElement('small');
-        note.textContent = 'Guide only; delivery extra.';
+        note.textContent = 'Example only. Your actual price depends on your measurements and options. Delivery is extra.';
         summary.append(label, total); panel.append(summary, basis, note);
         if (price) price.after(panel);
         else card.querySelector('.cuk-fabric__body')?.append(panel);
@@ -391,6 +409,13 @@
       const janeAction = card.querySelector('[data-jane-fabric-link]');
       if (janeAction) { janeAction.classList.add('cuk-fabric-jane-action'); janeAction.textContent = 'Ask Jane, fabric specialist ↗'; janeAction.setAttribute('aria-label', `Ask Jane, AI fabric specialist, about ${fabric.design} in ${fabric.colour}`); }
       arrangeCardJourney(card);
+      const name = `${fabric.design} in ${fabric.colour}`;
+      for (const [selector, label] of [
+        ['[data-cuk-curtain-price]', 'Get a curtain price'],
+        ['[data-sample]:not(:disabled)', 'Order a sample · £2.50'],
+        ['[data-cuk-view-fabric]', 'View fabric'],
+        ['a[href^="/pages/room-visualiser?fabric="]', 'See it in a room'],
+      ]) card.querySelector(selector)?.setAttribute('aria-label', `${label}: ${name}`);
       addQuickView(card, fabric);
     }};
 })();

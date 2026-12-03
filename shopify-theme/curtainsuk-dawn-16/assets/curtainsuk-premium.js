@@ -361,7 +361,15 @@
     const fabric = form.elements.fabricId?.closest('.cuk-field');
     const choices = form.elements.heading?.closest('fieldset');
     const button = form.querySelector('button[type=submit]');
-    if (button) button.textContent = 'Get my price';
+    if (button) {
+      const syncPriceLabel = () => {
+        if (opening?.value === 'standard-window' && button.textContent.trim() === 'Check my price or review route') {
+          button.textContent = 'Get my price';
+        }
+      };
+      new MutationObserver(syncPriceLabel).observe(button, {childList:true,subtree:true,characterData:true});
+      syncPriceLabel();
+    }
     if (fabric) {
       fabric.classList.add('cuk-quick-price__fabric');
       form.prepend(fabric);
@@ -401,12 +409,28 @@
     });
   }
 
+  function useQuickPriceLayout(root, params) {
+    if (params.has('order_item') || params.get('layout') === 'steps') return false;
+    if (params.get('layout') === 'quick') return true;
+    // Only promote a standard fabric-led entry into the default quick layout.
+    // Do not set a window, fabric, or other quote input here.
+    if (!/\/pages\/curtain-visualiser\/?$/.test(location.pathname) || !params.get('fabric') || params.has('rooms_new')) return false;
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.has('cuk_review') || fragment.has('cuk_token')) return false;
+    let rememberedWindow = '';
+    try {
+      if (sessionStorage.getItem('curtainsuk_staging_review_resume_v1')) return false;
+      rememberedWindow = JSON.parse(localStorage.getItem('curtainsuk_staging_project_v1') || '{}')?.windowSlug || '';
+    } catch { /* These reads are only for choosing a layout. */ }
+    return (params.get('window') || root.dataset.windowSlug || rememberedWindow || 'standard-window') === 'standard-window';
+  }
+
   document.querySelectorAll('[data-cuk-configurator]').forEach((root) => {
     const form = root.querySelector('form.cuk-form');
     if (!form || form.dataset.wizardReady) return;
     form.dataset.wizardReady = 'true';
     const quoteParams = new URLSearchParams(location.search);
-    if (quoteParams.get('layout') === 'quick' && !quoteParams.has('order_item')) {
+    if (useQuickPriceLayout(root, quoteParams)) {
       renderQuickPrice(root, form);
       return;
     }

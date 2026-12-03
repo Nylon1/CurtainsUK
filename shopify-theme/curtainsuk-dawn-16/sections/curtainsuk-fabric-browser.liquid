@@ -16,7 +16,8 @@
 {% if template.suffix == 'browse-fabrics' %}{{ 'curtainsuk-browse.css' | asset_url | stylesheet_tag }}{{ 'curtainsuk-browse-filters.css' | asset_url | stylesheet_tag }}{% endif %}
 {% assign engine_base = settings.curtainsuk_staging_api_base | default: section.settings.engine_base %}
 {% render 'curtainsuk-fabric-discovery' %}
-<section class="cuk-shell cuk-section cuk-section--tint" data-cuk-fabric-browser {% if template.suffix == 'browse-fabrics' %}data-cuk-shopping{% if section.settings.naila_enabled %} data-naila-enabled="true"{% endif %}{% endif %} data-engine-base="{{ engine_base | escape }}">
+{% assign fabric_sample_variant = all_products['fabric-sample'].selected_or_first_available_variant %}
+<section class="cuk-shell cuk-section cuk-section--tint" data-cuk-fabric-browser {% if template.suffix == 'browse-fabrics' %}data-cuk-shopping{% if section.settings.naila_enabled %} data-naila-enabled="true"{% endif %}{% endif %} data-engine-base="{{ engine_base | escape }}"{% if fabric_sample_variant.id == 56120226873723 %} data-cuk-sample-price-minor="{{ fabric_sample_variant.price }}"{% endif %}>
   <div class="cuk-wrap">
     {% if template.suffix == 'browse-fabrics' %}
     <div class="cuk-section__head cuk-browse-hero">

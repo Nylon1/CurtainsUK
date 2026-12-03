@@ -6,7 +6,7 @@
 
   if metaobject.fabric_master_id.value != blank
     assign og_title = metaobject.seo_title.value | default: og_title
-    assign og_description = metaobject.seo_description.value | default: og_description
+    assign og_description = metaobject.seo_description.value | default: og_description | replace: ' for £2.50', '' | replace: '£2.50 ', ''
   endif
 
   if request.page_type == 'product'

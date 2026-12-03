@@ -40,7 +40,7 @@
     {%- endif -%}
 
     {%- if metaobject.fabric_master_id.value != blank and metaobject.seo_description.value != blank -%}
-      <meta name="description" content="{{ metaobject.seo_description.value | escape }}">
+      <meta name="description" content="{{ metaobject.seo_description.value | replace: ' for £2.50', '' | replace: '£2.50 ', '' | escape }}">
     {%- elsif page_description -%}
       <meta name="description" content="{{ page_description | escape }}">
     {%- endif -%}

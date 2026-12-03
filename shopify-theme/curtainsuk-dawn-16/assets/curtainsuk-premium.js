@@ -430,6 +430,62 @@
     root.querySelector('[data-cuk-configurator-builder]')?.after(nav);
   }
 
+  const quoteMoney = new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+
+  function formerCurtainPrice(root,result,price,outcome) {
+    if (root.dataset.productionCheckout !== 'true' || result.hidden || outcome.textContent.trim() !== 'INSTANT PRICE'
+      || new URLSearchParams(location.search).has('order_item')) return '';
+    const raw = price.dataset.cukExactPriceMinor || '';
+    if (!/^[1-9]\d*$/.test(raw)) return '';
+    const current = Number(raw);
+    if (!Number.isSafeInteger(current) || current > Math.floor((Number.MAX_SAFE_INTEGER - 2) / 5)) return '';
+    // Merchant confirmed the former online price was 125% of this exact quote.
+    // Work in pennies, round halves up, and never feed this figure back to commerce.
+    const previous = Math.floor((current * 5 + 2) / 4);
+    return previous > current ? quoteMoney.format(previous / 100) : '';
+  }
+
+  function comparisonLabel() {
+    const was = quickNode('span','cuk-old-quote-price');
+    const amount = quickNode('s');
+    was.append('Was ',amount);
+    was.hidden = true;
+    const now = quickNode('span','cuk-now-quote-label','Now');
+    now.hidden = true;
+    return {was,now,update(previous) {
+      if (amount.textContent !== previous) amount.textContent = previous;
+      was.hidden = !previous;
+      now.hidden = !previous;
+    }};
+  }
+
+  function observeQuote(result,price,outcome,sync) {
+    const watch = new MutationObserver(sync);
+    watch.observe(result,{attributes:true,attributeFilter:['hidden']});
+    watch.observe(price,{attributes:true,attributeFilter:['data-cuk-exact-price-minor'],childList:true,subtree:true,characterData:true});
+    watch.observe(outcome,{childList:true,subtree:true,characterData:true});
+    return watch;
+  }
+
+  function renderStandardResultComparison(root) {
+    const result = root.querySelector('[data-cuk-result]');
+    const price = result?.querySelector('[data-cuk-result-price]');
+    const outcome = result?.querySelector('[data-cuk-result-outcome]');
+    if (!price || !outcome || root.dataset.productionCheckout !== 'true') return;
+    const labels = comparisonLabel();
+    const row = quickNode('p','cuk-quote-comparison');
+    row.hidden = true;
+    row.append(labels.was,labels.now);
+    price.before(row);
+    const sync = () => {
+      const previous = formerCurtainPrice(root,result,price,outcome);
+      labels.update(previous);
+      row.hidden = !previous;
+    };
+    observeQuote(result,price,outcome,sync);
+    sync();
+  }
+
   function renderCompactPrice(root, form, button, dimensions, measurement) {
     const result = root.querySelector('[data-cuk-result]');
     const price = result?.querySelector('[data-cuk-result-price]');
@@ -448,7 +504,12 @@
     const amount = quickNode('strong','cuk-compact-price__amount','—');
     const delivery = quickNode('small','','Delivery shown separately');
     delivery.hidden = true;
-    display.append(caption,amount,delivery);
+    const labels = comparisonLabel();
+    const figures = quickNode('div','cuk-compact-price__figures');
+    const current = quickNode('div','cuk-compact-price__current');
+    current.append(labels.now,amount);
+    figures.append(labels.was,current);
+    display.append(caption,figures,delivery);
     priceRow.append(display);
     button.before(priceRow);
     // Keep the original button a direct form child for existing quote handling.
@@ -483,6 +544,7 @@
       const next = exact || '—';
       if (amount.textContent !== next) amount.textContent = next;
       delivery.hidden = !exact;
+      labels.update(exact ? formerCurtainPrice(root,result,price,outcome) : '');
       if (!actions) return false;
       const ready = Boolean(exact && !checkout.hidden && !checkout.classList.contains('cuk-hidden')
         && form.elements.windowSlug?.value === 'standard-window');
@@ -500,10 +562,7 @@
       // Submit the existing rooms form, with the same price, stock and basket checks.
       if (sync() && !checkoutButton.disabled) checkout.requestSubmit(checkoutButton);
     });
-    const watch = new MutationObserver(sync);
-    watch.observe(result,{attributes:true,attributeFilter:['hidden']});
-    watch.observe(price,{childList:true,subtree:true,characterData:true});
-    watch.observe(outcome,{childList:true,subtree:true,characterData:true});
+    const watch = observeQuote(result,price,outcome,sync);
     if (actions) {
       watch.observe(checkout,{attributes:true,attributeFilter:['class','hidden']});
       watch.observe(checkoutButton,{attributes:true,attributeFilter:['disabled'],childList:true,subtree:true,characterData:true});
@@ -603,8 +662,10 @@
       const compact = Boolean(root.dataset.cukInlineFabric) || (!quoteParams.has('room_id')
         && isStandardFabricQuote(root,quoteParams));
       renderQuickPrice(root, form, compact);
+      if (!compact) renderStandardResultComparison(root);
       return;
     }
+    renderStandardResultComparison(root);
     root.classList.add('cuk-wizard');
     const titles = ['Window', 'Measurements', 'Fabric', 'Heading', 'Lining', 'Pair / single', 'Price'];
     const children = [...form.children],

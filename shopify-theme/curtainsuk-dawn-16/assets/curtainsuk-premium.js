@@ -453,7 +453,7 @@
     button.before(priceRow);
     // Keep the original button a direct form child for existing quote handling.
     button.classList.add('cuk-compact-submit');
-    const checkout = root.dataset.cukInlineFabric && root.dataset.productionCheckout === 'true'
+    const checkout = root.dataset.productionCheckout === 'true'
       && root.dataset.roomsEnabled === 'true' && root.dataset.purchaseControlsEnabled === 'true'
       && !new URLSearchParams(location.search).has('order_item')
       ? result.querySelector('[data-cuk-checkout-form]') : null;
@@ -574,9 +574,7 @@
     });
   }
 
-  function useQuickPriceLayout(root, params) {
-    if (params.has('order_item') || params.get('layout') === 'steps') return false;
-    if (params.get('layout') === 'quick') return true;
+  function isStandardFabricQuote(root, params) {
     // Only promote a standard fabric-led entry into the default quick layout.
     // Do not set a window, fabric, or other quote input here.
     if (!/\/pages\/curtain-visualiser\/?$/.test(location.pathname) || !params.get('fabric') || params.has('rooms_new')) return false;
@@ -590,14 +588,20 @@
     return (params.get('window') || root.dataset.windowSlug || rememberedWindow || 'standard-window') === 'standard-window';
   }
 
+  function useQuickPriceLayout(root, params) {
+    if (params.has('order_item') || params.get('layout') === 'steps') return false;
+    return params.get('layout') === 'quick' || isStandardFabricQuote(root,params);
+  }
+
   function mountConfiguratorPresentation(root) {
     const form = root.querySelector('form.cuk-form');
     if (!form || form.dataset.wizardReady) return;
     form.dataset.wizardReady = 'true';
     const quoteParams = new URLSearchParams(location.search);
     if (root.dataset.cukInlineFabric || useQuickPriceLayout(root, quoteParams)) {
-      const compact = Boolean(root.dataset.cukInlineFabric) || (quoteParams.get('density') === 'compact'
-        && (quoteParams.get('window') || root.dataset.windowSlug) === 'standard-window');
+      // Old standard links and the standalone rescue use the same compact form.
+      const compact = Boolean(root.dataset.cukInlineFabric) || (!quoteParams.has('room_id')
+        && isStandardFabricQuote(root,quoteParams));
       renderQuickPrice(root, form, compact);
       return;
     }

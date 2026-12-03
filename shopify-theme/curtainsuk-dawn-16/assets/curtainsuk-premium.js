@@ -129,10 +129,251 @@
     });
     sampleObserver.observe(document.body, { childList: true, subtree: true });
   }
+  const quickNode = (tag, name, content) => {
+    const node = document.createElement(tag);
+    if (name) node.className = name;
+    if (content) node.textContent = content;
+    return node;
+  };
+
+  function quickMeasure(root, form) {
+    const basis = form.elements.measurementBasis, heading = form.elements.heading, windowType = form.elements.windowSlug;
+    const host = form.querySelector('[data-cuk-measurement-basis]');
+    const label = host?.querySelector('label');
+    if (!basis || !heading || !windowType || !host || !label) return;
+    const group = quickNode('div', 'cuk-quick-price__hardware');
+    const help = quickNode('figure', 'cuk-quick-price__measure');
+    const caption = quickNode('figcaption');
+    const image = quickNode('div');
+    image.setAttribute('aria-hidden', 'true');
+    caption.setAttribute('aria-live', 'polite');
+    help.append(image, caption);
+    label.textContent = 'What will your curtains hang from?';
+    label.id = basis.id + '-choices-label';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-labelledby', label.id);
+    basis.after(group, help);
+    const options = new Map([['TRACK_WIDTH', 'Curtain track'], ['POLE_USABLE_WIDTH', 'Curtain pole']].map(([value, title]) => {
+      const button = quickNode('button', 'cuk-quick-price__choice', title);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (basis.value === value || !Array.from(basis.options).some(o => o.value === value && !o.disabled) || basis.disabled) return;
+        basis.value = value;
+        basis.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      group.append(button);
+      return [value, button];
+    }));
+    const focus = () => {
+      const button = [...options.values()].find(b => !b.hidden && !b.disabled);
+      if (group.hidden || !button) return false;
+      button.focus();
+      return true;
+    };
+    basis.addEventListener('invalid', event => {
+      if (focus()) {
+        event.preventDefault();
+        caption.textContent = 'Choose a curtain track or pole before checking your price.';
+      }
+    });
+    let stateKey;
+    const update = () => {
+      const allowed = new Set(Array.from(basis.options).filter(o => !o.disabled && o.value).map(o => o.value));
+      // If an unexpected option ever appears, preserve the original native dropdown.
+      const simple = allowed.size > 0 && [...allowed].every(v => options.has(v));
+      if (!simple && group.hidden) return;
+      group.hidden = !simple;
+      basis.classList.toggle('cuk-quick-price__native-choice', simple);
+      if (simple) {
+        basis.tabIndex = -1;
+        basis.setAttribute('aria-hidden', 'true');
+      } else {
+        basis.removeAttribute('tabindex');
+        basis.removeAttribute('aria-hidden');
+      }
+      for (const [value, button] of options) {
+        button.hidden = !allowed.has(value);
+        button.disabled = basis.disabled;
+        button.setAttribute('aria-pressed', String(basis.value === value));
+      }
+      const state = [windowType.value, basis.value, heading.value].join('/');
+      if (state === stateKey) return;
+      stateKey = state;
+      help.hidden = windowType.value !== 'standard-window';
+      image.replaceChildren();
+      if (help.hidden) return;
+      if (!basis.value) {
+        caption.textContent = 'Choose a track or pole to see where to put the tape.';
+        return;
+      }
+      const pole = basis.value === 'POLE_USABLE_WIDTH';
+      const track = basis.value === 'TRACK_WIDTH';
+      if (!(pole || track)) return;
+      const wave = track && heading.value === 'WAVE';
+      const pleat = track && ['PENCIL_PLEAT','DOUBLE_PINCH'].includes(heading.value);
+      const top = pleat ? 62 : 84;
+      const showDrop = pole || wave || pleat;
+      const width = pole ? 'Measure the pole between its decorative ends.' : 'Measure the track from one end to the other.';
+      const drop = showDrop
+        ? 'Start the drop at the ' + (pole ? 'bottom of the pole' : wave ? 'bottom of the track' : 'top of the track') + ' and finish where you want the curtain to end.'
+        : 'Choose a heading to see where the drop starts.';
+      // The coordinates illustrate the existing Guided Measure anchors; no reading is changed.
+      image.innerHTML = `<svg viewBox="0 0 480 210" focusable="false">
+        <path d="M125 176V97H328V176M227 97V176M125 135H328" fill="none" stroke="#d4dbd2" stroke-width="3"/>
+        <rect x="65" y="62" width="324" height="22" rx="${pole ? 10 : 4}" fill="#b5c7b8" stroke="#173e35" stroke-width="2"/>
+        ${pole ? '<circle cx="53" cy="73" r="11" fill="#eadcc2" stroke="#173e35" stroke-width="2"/><circle cx="401" cy="73" r="11" fill="#eadcc2" stroke="#173e35" stroke-width="2"/>' : ''}
+        <path d="M65 46V59M389 46V59M65 45H389" fill="none" stroke="#173e35" stroke-width="2"/>
+        <path d="M65 45l10 -5v10zM389 45l-10 -5v10z" fill="#173e35"/>
+        <text x="227" y="32" text-anchor="middle" fill="#173e35">Width</text>
+        ${showDrop ? `<path d="M355 ${top}H414M76 176H414" fill="none" stroke="#986833" stroke-width="1.5" stroke-dasharray="4 5"/>
+        <circle cx="355" cy="${top}" r="4" fill="#986833"/><path d="M414 ${top}V176" fill="none" stroke="#986833" stroke-width="2"/>
+        <path d="M414 ${top}l-5 9h10zM414 176l-5 -9h10z" fill="#986833"/>
+        <text x="425" y="130" fill="#7a5029">Drop</text><text x="226" y="200" text-anchor="middle" fill="#4f6259">Chosen finishing point</text>` : ''}
+      </svg>`;
+      caption.textContent = width + ' ' + drop;
+    };
+    for (const input of [basis, heading, windowType]) new MutationObserver(update).observe(input,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+    form.addEventListener('change', () => queueMicrotask(update));
+    update();
+    return {focus};
+  }
+
+  function quickFabric(root, form, wrap) {
+    if (!wrap) return;
+    const select = form.elements.fabricId;
+    const swatch = quickNode('img','cuk-quick-price__swatch');
+    swatch.alt = '';
+    swatch.hidden = true;
+    swatch.addEventListener('error', () => { swatch.hidden = true; });
+    wrap.prepend(swatch);
+    const change = wrap.querySelector('[data-cuk-browse-fabrics]');
+    if (change) change.textContent = 'Change fabric';
+    let last = '', generation = 0;
+    const paint = async () => {
+      const fabric = select.value;
+      if (fabric === last) return;
+      last = fabric;
+      const current = ++generation;
+      swatch.hidden = true;
+      if (!fabric || !root.dataset.engineBase) return;
+      try {
+        const request = new URL(root.dataset.engineBase.replace(/\/$/,'') + '/catalog', location.origin);
+        request.searchParams.set('view','retail');
+        request.searchParams.set('fabric',fabric);
+        const response = await fetch(request);
+        if (!response.ok) return;
+        const {fabric:record} = await response.json();
+        if (generation !== current || select.value !== fabric || record?.id !== fabric || !record.images?.[0]?.url) return;
+        const url = new URL(record.images[0].url, location.origin);
+        if (url.protocol !== 'https:') return;
+        url.searchParams.set('width','160');
+        swatch.src = url.href;
+        swatch.hidden = false;
+      } catch { /* The selected fabric is still visible without a swatch. */ }
+    };
+    select.addEventListener('change',paint);
+    new MutationObserver(paint).observe(select,{childList:true,subtree:true});
+    paint();
+  }
+
+  function quickPriceLinks(root, form) {
+    const result = root.querySelector('[data-cuk-result]');
+    const price = result?.querySelector('[data-cuk-result-price]');
+    const message = result?.querySelector('[data-cuk-result-message]');
+    if (!price || !message) return;
+    const label=quickNode('h2','cuk-quick-price__total-label','Your curtain price');
+    price.before(label);
+    const list=quickNode('ul','cuk-quick-price__reassurance');
+    const first=quickNode('li');
+    const guarantee=quickNode('a','cuk-text-link','5-year curtain workmanship guarantee');
+    guarantee.href='/pages/made-to-measure-orders#workmanship-guarantee';
+    first.append(guarantee);
+    list.append(first,quickNode('li','','Usually dispatched in 4–5 weeks'));
+    list.hidden=true;
+    message.after(list);
+    // Show dispatch reassurance only alongside a normal, completed instant quote.
+    const outcome=result.querySelector('[data-cuk-result-outcome]');
+    const sync = () => {
+      const instant=outcome?.textContent.trim() === 'INSTANT PRICE';
+      list.hidden=!instant;
+      label.hidden=!instant;
+    };
+    if(outcome) new MutationObserver(sync).observe(outcome,{childList:true,subtree:true,characterData:true});
+    sync();
+    const nav=quickNode('nav','cuk-quick-price__related');
+    nav.setAttribute('aria-label','More ways to choose your curtains');
+    const samples=quickNode('a','cuk-text-link','Order fabric samples');
+    samples.href='/pages/samples';
+    const visual=quickNode('a','cuk-text-link','See this fabric in a room');
+    const select=form.elements.fabricId;
+    const linkFabric=()=>{visual.href='/pages/room-visualiser'+(select.value ? '?fabric='+encodeURIComponent(select.value) : '');};
+    select.addEventListener('change',linkFabric);
+    new MutationObserver(linkFabric).observe(select,{childList:true,subtree:true});
+    linkFabric();
+    nav.append(samples,visual);
+    root.querySelector('[data-cuk-configurator-builder]')?.after(nav);
+  }
+
+  function renderQuickPrice(root, form) {
+    // Presentation only: keep the same controls, values, validation and submit handler.
+    root.classList.add('cuk-quick-price');
+    const title = root.querySelector('h1');
+    if (title) title.textContent = 'Get your curtain price';
+    const opening = form.elements.windowSlug;
+    const windowField = opening?.closest('fieldset');
+    const dimensions = form.querySelector('[data-cuk-standard]');
+    const fabric = form.elements.fabricId?.closest('.cuk-field');
+    const choices = form.elements.heading?.closest('fieldset');
+    const button = form.querySelector('button[type=submit]');
+    if (button) button.textContent = 'Get my price';
+    if (fabric) {
+      fabric.classList.add('cuk-quick-price__fabric');
+      form.prepend(fabric);
+    }
+    const setLegend = (group, label) => {
+      const legend = group?.querySelector('legend');
+      if (legend) legend.textContent = label;
+    };
+    setLegend(windowField, 'Window');
+    setLegend(dimensions, 'Your measurements');
+    setLegend(choices, 'Curtain options');
+    choices?.classList.add('cuk-quick-price__options');
+    const hardwareControls = quickMeasure(root, form);
+    quickFabric(root, form, fabric);
+    quickPriceLinks(root, form);
+    for (const field of ['widthCm', 'dropCm']) form.elements[field]?.setAttribute('inputmode', 'decimal');
+
+    // Only tuck away this question when the existing configurator selected its standard route.
+    // If it has not resolved a window, the customer can still use the original selector.
+    const syncWindowDisplay = () => {
+      if (windowField) windowField.hidden = opening.value === 'standard-window' && !windowField.contains(document.activeElement);
+    };
+    if (opening && windowField) {
+      new MutationObserver(syncWindowDisplay).observe(opening, { childList: true, subtree: true });
+      opening.addEventListener('change', syncWindowDisplay);
+      windowField.addEventListener('focusout', () => queueMicrotask(syncWindowDisplay));
+      syncWindowDisplay();
+    }
+    const error = form.querySelector('[data-cuk-error]');
+    error?.setAttribute('role', 'alert');
+    root.addEventListener('cuk:configuration-field-needed', (event) => {
+      const field = form.elements[event.detail?.field];
+      if (!field) return;
+      if (event.detail.field === 'measurementBasis' && hardwareControls?.focus()) return;
+      if (event.detail.field === 'windowSlug' && windowField) windowField.hidden = false;
+      field.focus();
+    });
+  }
+
   document.querySelectorAll('[data-cuk-configurator]').forEach((root) => {
     const form = root.querySelector('form.cuk-form');
     if (!form || form.dataset.wizardReady) return;
     form.dataset.wizardReady = 'true';
+    const quoteParams = new URLSearchParams(location.search);
+    if (quoteParams.get('layout') === 'quick' && !quoteParams.has('order_item')) {
+      renderQuickPrice(root, form);
+      return;
+    }
     root.classList.add('cuk-wizard');
     const titles = ['Window', 'Measurements', 'Fabric', 'Heading', 'Lining', 'Pair / single', 'Price'];
     const children = [...form.children],

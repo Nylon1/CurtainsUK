@@ -468,3 +468,18 @@
 @media(max-width:749px) { .cuk-discovery__choices { grid-template-columns:1fr; gap:12px; } .cuk-discovery__choice { padding:22px; } .cuk-discovery__choice h3 { font-size:25px; } }
 
 .cuk-discovery[hidden] { display:none!important; }
+
+
+/* Quick price preview: reflow the unchanged configurator form and result. */
+.cuk-quick-price .cuk-layout { align-items: start; }
+.cuk-quick-price .cuk-quick-price__fabric { margin-bottom: 1.8rem; }
+.cuk-quick-price .cuk-step { margin-bottom: 1.4rem; }
+.cuk-quick-price .cuk-step legend { font-size: clamp(1.8rem, 2vw, 2.25rem); }
+.cuk-quick-price .cuk-step[hidden] { display: none !important; }
+.cuk-quick-price .cuk-form :is(input, select, button) { min-height: 44px; }
+.cuk-quick-price .cuk-form [data-cuk-error] { margin-block: 1rem; }
+@media (max-width: 749px) {
+  .cuk-quick-price .cuk-layout { grid-template-columns: minmax(0, 1fr); }
+  .cuk-quick-price .cuk-form select, .cuk-quick-price .cuk-form input { font-size: max(16px, 1em); }
+  .cuk-quick-price .cuk-form > button[type='submit'] { width: 100%; }
+}

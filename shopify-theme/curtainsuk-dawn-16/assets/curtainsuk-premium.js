@@ -129,10 +129,61 @@
     });
     sampleObserver.observe(document.body, { childList: true, subtree: true });
   }
+  function renderQuickPrice(root, form) {
+    // Presentation only: keep the same controls, values, validation and submit handler.
+    root.classList.add('cuk-quick-price');
+    const title = root.querySelector('h1');
+    if (title) title.textContent = 'Get your curtain price';
+    const opening = form.elements.windowSlug;
+    const windowField = opening?.closest('fieldset');
+    const dimensions = form.querySelector('[data-cuk-standard]');
+    const fabric = form.elements.fabricId?.closest('.cuk-field');
+    const choices = form.elements.heading?.closest('fieldset');
+    const button = form.querySelector('button[type=submit]');
+    if (button) button.textContent = 'Get my price';
+    if (fabric) {
+      fabric.classList.add('cuk-quick-price__fabric');
+      form.prepend(fabric);
+    }
+    const setLegend = (group, label) => {
+      const legend = group?.querySelector('legend');
+      if (legend) legend.textContent = label;
+    };
+    setLegend(windowField, 'Window');
+    setLegend(dimensions, 'Your measurements');
+    setLegend(choices, 'Curtain options');
+    for (const field of ['widthCm', 'dropCm']) form.elements[field]?.setAttribute('inputmode', 'decimal');
+
+    // Only tuck away this question when the existing configurator selected its standard route.
+    // If it has not resolved a window, the customer can still use the original selector.
+    const syncWindowDisplay = () => {
+      if (windowField) windowField.hidden = opening.value === 'standard-window' && !windowField.contains(document.activeElement);
+    };
+    if (opening && windowField) {
+      new MutationObserver(syncWindowDisplay).observe(opening, { childList: true, subtree: true });
+      opening.addEventListener('change', syncWindowDisplay);
+      windowField.addEventListener('focusout', () => queueMicrotask(syncWindowDisplay));
+      syncWindowDisplay();
+    }
+    const error = form.querySelector('[data-cuk-error]');
+    error?.setAttribute('role', 'alert');
+    root.addEventListener('cuk:configuration-field-needed', (event) => {
+      const field = form.elements[event.detail?.field];
+      if (!field) return;
+      if (event.detail.field === 'windowSlug' && windowField) windowField.hidden = false;
+      field.focus();
+    });
+  }
+
   document.querySelectorAll('[data-cuk-configurator]').forEach((root) => {
     const form = root.querySelector('form.cuk-form');
     if (!form || form.dataset.wizardReady) return;
     form.dataset.wizardReady = 'true';
+    const quoteParams = new URLSearchParams(location.search);
+    if (quoteParams.get('layout') === 'quick' && !quoteParams.has('order_item')) {
+      renderQuickPrice(root, form);
+      return;
+    }
     root.classList.add('cuk-wizard');
     const titles = ['Window', 'Measurements', 'Fabric', 'Heading', 'Lining', 'Pair / single', 'Price'];
     const children = [...form.children],

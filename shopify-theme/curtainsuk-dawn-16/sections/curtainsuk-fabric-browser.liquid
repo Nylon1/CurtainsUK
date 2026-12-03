@@ -1,6 +1,7 @@
 {{ 'curtainsuk-storefront.css' | asset_url | stylesheet_tag }}
 {{ 'curtainsuk-premium.css' | asset_url | stylesheet_tag }}
 
+<script src="{{ 'curtainsuk-curtain-stock.js' | asset_url }}" defer="defer"></script>
 {% if page.handle == 'shop-by-fabric' or page.handle == 'fabric-library' %}
 <script src="{{ 'curtainsuk-premium.js' | asset_url }}" defer="defer"></script>
 {% if template.suffix == 'browse-fabrics' and section.settings.jane_handoff_enabled %}<script src="{{ 'curtainsuk-jane-fabric-entry.js' | asset_url }}" defer="defer"></script>{% endif %}

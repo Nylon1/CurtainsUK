@@ -153,7 +153,7 @@
 .cuk-fabric-journey{display:grid;gap:10px;width:100%;margin-top:4px}
 .cuk-fabric-journey__step{display:grid;gap:10px}
 .cuk-fabric-journey__step:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cuk-fabric-journey__step>p{display:none}
+.cuk-fabric-journey__step>p:not(.cuk-action-status){display:none}
 [data-cuk-shopping] .cuk-fabric-journey__step>.cuk-button,[data-cuk-shopping] .cuk-fabric-journey__step:first-child>a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;padding:12px 10px;border:1px solid #b8c5af;border-radius:12px;font:600 15px/1.35 Arial,sans-serif;text-align:center;text-decoration:none;transition:background .15s,border-color .15s,box-shadow .15s}
 [data-cuk-shopping] .cuk-fabric-journey__step:first-child>a{background:#fffdf8;color:#173c35 !important}
 [data-cuk-shopping] .cuk-fabric-journey__step>.cuk-button--secondary{background:#e9eee3;border-color:#c8d2bf;color:#173c35 !important}

@@ -102,7 +102,7 @@
     }
     if (make) {
       const link = make.cloneNode(true);
-      link.textContent = 'Make Curtains';
+      link.textContent = 'Get a curtain price';
       bar.append(link);
     }
     document.body.append(bar);

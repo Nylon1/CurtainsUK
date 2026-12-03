@@ -6,10 +6,11 @@
   async function check(root) {
     const id = root.dataset.fabricMasterId;
     const links = [...root.querySelectorAll('[data-cuk-make-curtains]')];
-    const status = root.querySelector('[data-cuk-curtain-status]');
+    const statuses = root.querySelectorAll('[data-cuk-curtain-status]');
+    const setStatus = text => statuses.forEach(status => { status.textContent = text; });
     if (!validFabric.test(id || '') || !links.length) return;
     if (root.dataset.purchaseControlsEnabled !== 'true') {
-      if (status) status.textContent = 'Made-to-measure ordering is currently unavailable.';
+      setStatus('Made-to-measure ordering is currently unavailable.');
       return;
     }
     try {
@@ -19,7 +20,7 @@
       if (!response.ok) throw Error('Retail lookup unavailable');
       const result = await response.json();
       if (result.fabric?.id !== id || result.fabric.orderReady !== true) {
-        if (status) status.textContent = 'Made-to-measure curtains are not currently available for this fabric. You can still explore its details or ask Jane for alternatives.';
+        setStatus(window.CurtainsUKCurtainStock(result.fabric?.id === id ? result.fabric : null));
         return;
       }
       if (links.some(link => link.dataset.href !== '/pages/curtain-visualiser?fabric=' + id)) {
@@ -31,9 +32,9 @@
         link.removeAttribute('aria-disabled');
         link.removeAttribute('tabindex');
       }
-      if (status) status.textContent = '';
+      setStatus(window.CurtainsUKCurtainStock(result.fabric));
     } catch {
-      if (status) status.textContent = 'Current curtain availability could not be confirmed. Please refresh to try again.';
+      setStatus('Fabric stock could not be confirmed. Refresh to try again.');
     }
   }
   function scan(scope = document) {

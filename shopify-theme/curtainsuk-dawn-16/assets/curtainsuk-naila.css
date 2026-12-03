@@ -159,6 +159,8 @@ html.cuk-naila-sheet-open,html.cuk-naila-sheet-open body{overflow:hidden;overscr
  [data-naila-enabled] .cuk-naila-panel{margin:28px 0 0}
 }
 /* A desktop conversation can be tucked away without leaving or resetting it. */
+/* The desktop floating launcher is not part of the shopping journey. */
+[data-cuk-shopping][data-naila-enabled] .cuk-fiona-launcher,
 [data-naila-enabled] .cuk-fiona-launcher[hidden],
 [data-naila-enabled] .cuk-fiona-minimise[hidden],
 [data-naila-enabled] .cuk-naila-panel[hidden]{display:none!important}

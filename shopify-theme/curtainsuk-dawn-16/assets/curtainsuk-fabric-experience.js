@@ -12,8 +12,8 @@
   const builder = (fabric, windowSlug) => `/pages/curtain-visualiser?fabric=${encodeURIComponent(fabric.id)}${windowSlug ? `&window=${encodeURIComponent(windowSlug)}` : ''}`;
   const actions = (fabric, windowSlug) => `<div class="cuk-experience-actions">
     <button type="button" class="cuk-button cuk-button--secondary" data-sample ${fabric.sampleAvailable === true ? '' : 'disabled'}>Order a sample</button>
-    ${fabric.orderReady === true ? `<a class="cuk-button" href="${builder(fabric,windowSlug)}">Make curtains →</a>` : '<button type="button" class="cuk-button" disabled>Make curtains</button>'}
-    </div><p class="cuk-hint cuk-action-status">${escape(fabric.availability)}</p><p role="status" data-cuk-sample-status></p>`;
+    ${fabric.orderReady === true ? `<a class="cuk-button" data-cuk-curtain-price href="${builder(fabric,windowSlug)}">Get a curtain price →</a>` : '<button type="button" class="cuk-button" data-cuk-curtain-price disabled>Get a curtain price</button>'}
+    </div><p class="cuk-hint cuk-action-status">${escape(window.CurtainsUKCurtainStock(fabric))}</p><p role="status" data-cuk-sample-status></p>`;
 
   function orderSample(container, fabric, windowSlug, button, saveSample) {
     if (!fabric.sampleAvailable || button.disabled) return;

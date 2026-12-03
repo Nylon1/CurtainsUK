@@ -233,8 +233,7 @@
     if (details) details.textContent = 'View fabric ↗';
     const room = host.querySelector('a[href*="/pages/room-visualiser?fabric="]');
     const sample = host.querySelector('[data-sample],a[href*="intent=sample"]');
-    const make = host.querySelector('a[href*="curtain-visualiser"]')
-      || [...host.querySelectorAll('button[disabled]')].find(button => /curtain/i.test(button.textContent));
+    const make = host.querySelector('[data-cuk-curtain-price],a[href*="curtain-visualiser"]');
     const journey = document.createElement('div'); journey.className = 'cuk-fabric-journey';
     for (const [number, title, nodes] of [
       ['01', 'Discover it', [details, room]],
@@ -252,6 +251,8 @@
     host.prepend(journey);
     const estimate = card.querySelector('.cuk-curtain-estimate');
     if (estimate && make) make.after(estimate);
+    const stock = card.querySelector('.cuk-action-status');
+    if (stock && make) make.after(stock);
     const old = host.querySelector('.cuk-experience-actions');
     if (old && !old.children.length) old.remove();
   }
@@ -317,7 +318,6 @@
       const tags = (fabric.intelligence?.dimensions || []).filter(d => ['pattern', 'texture'].includes(d.key)).flatMap(d => d.values).slice(0, 4);
       if (tags.length) { const chips = make('div', '', 'cuk-fabric-peek__tags'); for (const tag of tags) chips.append(make('span', readable(tag))); copy.append(chips); }
       copy.append(make('p', 'See the colour and feel the texture in your own home.', 'cuk-fabric-peek__intro'));
-      copy.append(make('p', fabric.availability || 'Check availability', 'cuk-fabric-peek__availability'));
       const actions = make('div', '', 'cuk-fabric-peek__actions cuk-fabric__actions');
       // Reuse existing commerce actions and eligibility. No new checkout path.
       const sample = card.querySelector('[data-sample],a[href*="intent=sample"]');
@@ -327,7 +327,7 @@
         actions.append(order);
       }
       for (const [selector, text] of [
-        ['a[href*="curtain-visualiser"]', 'Make curtains →'],
+        ['a[href*="curtain-visualiser"]', 'Get a curtain price →'],
         ['[data-cuk-view-fabric]', 'View full fabric details ↗'],
         ['a[href^="/pages/room-visualiser?fabric="]', 'Room Visualiser ↗'],
         ['[data-jane-fabric-link]', 'Ask Jane, fabric specialist ↗'],
@@ -341,10 +341,10 @@
           actions.append(link);
         }
       }
-      if (!actions.querySelector('a[href*="curtain-visualiser"]') && card.querySelector('.cuk-fabric-journey button[disabled]')) {
-        const unavailable = make('button', 'Make curtains', 'cuk-button'); unavailable.type = 'button'; unavailable.disabled = true; actions.append(unavailable);
+      if (!actions.querySelector('a[href*="curtain-visualiser"]') && card.querySelector('[data-cuk-curtain-price]:disabled')) {
+        const unavailable = make('button', 'Get a curtain price', 'cuk-button'); unavailable.type = 'button'; unavailable.disabled = true; unavailable.setAttribute('data-cuk-curtain-price', ''); actions.append(unavailable);
       }
-      copy.append(actions, make('p', 'Screen colours can vary. Zoom is illustrative, not a physical scale. Final price depends on measurements and options.', 'cuk-fabric-peek__note'));
+      copy.append(actions, make('p', window.CurtainsUKCurtainStock(fabric), 'cuk-fabric-peek__availability cuk-action-status'), make('p', 'Screen colours can vary. Zoom is illustrative, not a physical scale. Final price depends on measurements and options.', 'cuk-fabric-peek__note'));
       const layout = make('div', '', 'cuk-fabric-peek__layout'); layout.append(visuals, copy); dialog.append(header, layout);
       arrangeCardJourney(dialog);
       image.addEventListener('error', () => { photo.replaceChildren(make('p', 'This photograph could not load. You can still view the full fabric details.')); for (const control of [range, decrease, increase, reset]) control.disabled = true; });

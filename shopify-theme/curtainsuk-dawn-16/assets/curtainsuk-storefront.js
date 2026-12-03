@@ -1223,6 +1223,11 @@
         outcomeBadge.classList.toggle("cuk-status--review", needsReview);
         const price = result.querySelector("[data-cuk-result-price]");
         price.classList.toggle("cuk-result__price--message", isManualQuote);
+        // Exact public GBP quote for the display comparison only. Price, validity,
+        // receipt, basket and checkout use the original calculation unchanged.
+        price.dataset.cukExactPriceMinor = response.outcome === "INSTANT_PRICE" && response.currency === "GBP"
+          && Number.isSafeInteger(response.totalAmountMinor) && response.totalAmountMinor > 0
+          ? String(response.totalAmountMinor) : "";
         price.textContent = isManualQuote
           ? response.commercialState === "PRICE_CONFIRMATION_REQUIRED" ? "Price confirmation required" : "Price confirmed after technical review"
           : Number.isFinite(response.totalAmountMinor)

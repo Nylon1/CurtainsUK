@@ -1,6 +1,6 @@
 import {readDesign,saveDesign} from './journey.mjs';
 import {finishedPlan} from './measure-plan.mjs';
-const $=id=>document.getElementById(id),money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
+const $=id=>document.getElementById(id),money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',minimumFractionDigits:2,maximumFractionDigits:2});
 const editId=new URLSearchParams(location.search).get('order_item');const edited=editId&&window.CurtainsUKRooms?.orderItem(window.CurtainsUKRooms.ensure(),editId);
 const saved=edited?.type==='ROMAN_BLIND'?{...readDesign(),...edited.spec}:readDesign();let selectionVersion=0,fabric=null,page=1,pages=1,query='',guidePrice='',colours=new Set(),patterns=new Set(),listToken=0,priceToken=0,quote=null,priceTimer,priceAbort;
 const incoming=new URLSearchParams(location.search),browseRequested=incoming.get('browse')==='1';
@@ -21,21 +21,53 @@ function collapseFabric(){
 $('change-fabric').addEventListener('click',()=>{$('fabric-browser').hidden=false;$('fabric-selection').hidden=true;$('fabric-search').focus();});
 function update(){
  const c=config();quote=null;priceToken++;priceAbort?.abort();clearTimeout(priceTimer);
- $('summary-size').textContent=validSize(c.width,300)&&validSize(c.drop)?`${c.width} × ${c.drop} cm`:'Add your measurements';
- $('summary-availability').textContent=fabric?'Checking availability…':'Choose a fabric';
- $('summary-lining').textContent=c.lining==='BLACKOUT'?'Blackout':'Standard ivory';$('summary-fold').textContent=c.fold==='cascade'?'Cascade':'Stacked';$('summary-chain').textContent=c.chainSide==='LEFT'?'Left side':'Right side';
- $('chosen-name').textContent=fabric?.name||'The start of something beautiful.';$('chosen-colour').textContent=fabric?`${fabric.colour} · ${fabric.brand}`:'Choose a fabric to begin.';
- $('chosen-image').src=fabric?imageUrl(fabric.image)||'assets/roman-lounge.jpg':'assets/roman-lounge.jpg';$('chosen-image').alt=fabric?`${fabric.name}, ${fabric.colour} fabric`:'Roman blind inspiration';$('image-caption').textContent=fabric?'YOUR SELECTED FABRIC':'YOUR ROMAN BLIND';
+ setStock(fabric?'Checking availability…':'');
  $('preview-design').href=`index.html?style=${c.fold}&chain=${c.chainSide}${fabric?`&fabric=${encodeURIComponent(fabric.id)}`:''}`;
  const valid=validSize(c.width,300)&&validSize(c.drop);$('save-design').disabled=!valid||!fabric;$('add-to-cart').disabled=true;
  for(const id of ['width','drop'])$(id).setAttribute('aria-invalid',String($(id).value!==''&&!validSize(c[id],id==='width'?300:500)));
- $('size-message').textContent=$('width').value!==''&&!validSize(c.width,300)?'Width must be between 30 and 300 cm, to one decimal place.':$('drop').value!==''&&!validSize(c.drop)?'Drop must be between 30 and 500 cm, to one decimal place.':c.drop>250?'Drops over 250 cm need a custom quote. You can still save your design.':'Standard size: up to 300 cm wide and 250 cm drop. No further deduction is applied.';
- $('price').textContent=valid&&fabric?'Calculating…':'Add size & fabric';$('price-message').textContent='Your estimate will include VAT.';persist();
+ $('size-message').textContent=$('width').value!==''&&!validSize(c.width,300)?'Width must be between 30 and 300 cm, to one decimal place.':$('drop').value!==''&&!validSize(c.drop)?'Drop must be between 30 and 500 cm, to one decimal place.':c.drop>250?'Drops over 250 cm need a custom quote. You can still save your design.':'Use the finished size. No further deduction is applied.';
+ clearComparison();$('price-delivery').hidden=true;
+ $('price').textContent=valid&&fabric?'Calculating…':'—';
+ $('price-message').textContent=valid&&fabric?'Checking your price and fabric.':'Choose a fabric and enter your finished size.';persist();
  document.querySelectorAll('[data-fabric]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fabric===fabric?.id)));
- if(fabric&&!valid)$('summary-availability').textContent='Add size to check required quantity';
+ if(fabric&&!valid)setStock('Add size to check stock');
  if(valid&&fabric){const token=priceToken;priceTimer=setTimeout(()=>loadPrice(c,token),300);}
 }
-async function loadPrice(c,token){priceAbort=new AbortController();try{const res=await fetch('./roman-api/price',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),signal:priceAbort.signal});if(!res.ok)throw new Error();const result=await res.json();if(token!==priceToken)return;quote=result;$('summary-availability').textContent=result.availability||'Check availability';$('price').textContent=result.status==='estimate'?money.format(result.totalMinor/100):'Price to confirm';$('price-message').textContent=result.status==='estimate'?`Including VAT. ${result.message}`:result.message;$('add-to-cart').disabled=!(result.status==='estimate'&&result.availabilityCode==='FABRIC_AVAILABLE'&&result.stockSnapshotStale===false&&c.drop<=250);}catch(error){if(error.name==='AbortError'||token!==priceToken)return;$('summary-availability').textContent='Check availability';$('price').textContent='Estimate unavailable';$('price-message').textContent='Please try again. Your design can still be saved.';}}
+function setStock(message, state='pending'){
+ const stock=$('selected-stock');stock.textContent=message;stock.dataset.state=state;
+}
+function clearComparison(){
+ $('former-price').hidden=true;$('former-value').textContent='';$('current-label').hidden=true;
+}
+function showComparison(currentMinor){
+ // Today's Roman prices are 75% of the former price. Display only.
+ if(!Number.isSafeInteger(currentMinor)||currentMinor<=0||currentMinor>Math.floor((Number.MAX_SAFE_INTEGER-1)/4))return;
+ const formerMinor=Math.floor((currentMinor*4+1)/3);
+ if(formerMinor<=currentMinor)return;
+ $('former-value').textContent=money.format(formerMinor/100);$('former-price').hidden=false;$('current-label').hidden=false;
+}
+async function loadPrice(c,token){
+ priceAbort=new AbortController();
+ try{
+  const res=await fetch('./roman-api/price',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),signal:priceAbort.signal});
+  if(!res.ok)throw new Error();
+  const result=await res.json();
+  if(token!==priceToken)return;
+  quote=result;
+  const canAdd=result.status==='estimate'&&result.availabilityCode==='FABRIC_AVAILABLE'&&result.stockSnapshotStale===false&&c.drop<=250;
+  const hasGbpEstimate=result.status==='estimate'&&result.currency==='GBP'&&Number.isSafeInteger(result.totalMinor)&&result.totalMinor>0;
+  setStock(canAdd?'Fabric in stock':result.availability||'Check fabric availability',canAdd?'available':['TEMPORARILY_UNAVAILABLE','NO_LONGER_AVAILABLE'].includes(result.availabilityCode)?'unavailable':'pending');
+  $('price').textContent=result.status==='estimate'?money.format(result.totalMinor/100):'Price to confirm';
+  $('price-message').textContent=result.status==='estimate'?'Includes fabric, making, lining and the full Evans kit.':result.message;
+  $('price-delivery').hidden=!hasGbpEstimate;
+  if(canAdd&&hasGbpEstimate&&!editId)showComparison(result.totalMinor);
+  $('add-to-cart').disabled=!canAdd;
+ }catch(error){
+  if(error.name==='AbortError'||token!==priceToken)return;
+  setStock('Check fabric availability');clearComparison();
+  $('price').textContent='Estimate unavailable';$('price-message').textContent='Please try again. Your design can still be saved.';
+ }
+}
 function filterQuery(){const params=new URLSearchParams({page:String(page)});if(query)params.set('query',query);if(guidePrice)params.set('guidePrice',guidePrice);if(colours.size)params.set('colour',[...colours].join(','));if(patterns.size)params.set('pattern',[...patterns].join(','));return params;}
 function renderFilters(facets){
  const host=$('fabric-filters'),open=new Set([...host.querySelectorAll('details[open]')].map(item=>item.dataset.key));

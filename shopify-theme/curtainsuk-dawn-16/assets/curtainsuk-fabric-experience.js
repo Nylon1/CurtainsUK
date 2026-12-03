@@ -74,18 +74,24 @@
     host.replaceChildren(view); host.insertAdjacentHTML('beforeend',actions(fabric,windowSlug));
     if (roomPreview) host.append(roomPreview);
     const here = new URL(location.href);
-    if (here.searchParams.get('density') === 'compact' && (!windowSlug || windowSlug === 'standard-window')) {
-      const detail = new URL(view.href);
-      if (detail.origin === here.origin && /^\/pages\/fabric\/[a-z0-9-]+$/i.test(detail.pathname)) {
-        detail.searchParams.set('density','compact');
+    const detail = new URL(view.href);
+    if (here.pathname === '/pages/fabric-library' && here.searchParams.get('view') === 'browse-fabrics'
+      && detail.origin === here.origin && /^\/pages\/fabric\/[a-z0-9-]+$/i.test(detail.pathname)) {
+      const standard = !windowSlug || windowSlug === 'standard-window';
+      if (!standard) detail.searchParams.set('window', windowSlug);
+      const keepStandalone = here.searchParams.get('layout') === 'steps'
+        || ['order_item','room_id','rooms_new'].some(key=>here.searchParams.has(key));
+      if (keepStandalone) detail.searchParams.set('layout','steps');
+      if (standard && !keepStandalone) {
+        if (here.searchParams.get('density') === 'compact') detail.searchParams.set('density','compact');
         detail.searchParams.set('returnTo',here.pathname + here.search);
-        view.href = detail.href;
-        const image = card.querySelector('.cuk-fabric__swatch a');
-        if (image) image.href = detail.href;
-        if (fabric.orderReady === true) {
-          detail.hash = 'cuk-inline-curtain-quote';
-          host.querySelector('a[data-cuk-curtain-price]').href = detail.href;
-        }
+      }
+      view.href = detail.href;
+      const image = card.querySelector('.cuk-fabric__swatch a');
+      if (image) image.href = detail.href;
+      if (standard && !keepStandalone && fabric.orderReady === true) {
+        detail.hash = 'cuk-inline-curtain-quote';
+        host.querySelector('a[data-cuk-curtain-price]').href = detail.href;
       }
     }
     card.querySelector('.cuk-fabric__body > .cuk-hint')?.remove();

@@ -548,7 +548,7 @@
 .cuk-compact-price__display > small[hidden] { display: none !important; }
 .cuk-quick-price--compact .cuk-compact-submit { width: 100%; min-width: 0; padding-inline: .5rem; }
 @media (max-width: 749px) {
-  body:has(.cuk-quick-price--compact) .section-cuk-header { position: relative; }
+  body:has(.cuk-quick-price--compact:not(.cuk-quick-price--embedded)) .section-cuk-header { position: relative; }
   .cuk-quick-price--compact { padding-block: 1rem; }
   .cuk-quick-price--compact .cuk-wrap { padding-inline: 1.2rem; }
   .cuk-quick-price--compact .cuk-section__head { margin-block-end: .55rem; }

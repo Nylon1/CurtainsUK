@@ -696,6 +696,7 @@ if (document.readyState === "loading") {
     {% endstyle %}
 
     {{ 'base.css' | asset_url | stylesheet_tag }}
+    {{ 'curtainsuk-welcome-offer.css' | asset_url | stylesheet_tag }}
     {%- if request.page_type == 'index' -%}
       {{ 'curtainsuk-home-trust-strip.css' | asset_url | stylesheet_tag }}
     {%- endif -%}
@@ -763,9 +764,13 @@ if (document.readyState === "loading") {
       tabindex="-1"
       data-template="{{ template.name }}"
     >
+      {%- if request.page_type == 'index' -%}
+        {% render 'curtainsuk-welcome-offer', placement: 'home' %}
+      {%- endif -%}
       {{ content_for_layout }}
     </main>
 
+    {% render 'curtainsuk-welcome-offer', placement: 'footer' %}
     {% sections 'footer-group' %}
 
     <ul hidden>
@@ -825,8 +830,6 @@ if (document.readyState === "loading") {
     {%- if settings.cart_type == 'drawer' -%}
       <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
-    {{ 'curtainsuk-welcome-offer.css' | asset_url | stylesheet_tag }}
-    {% render 'curtainsuk-welcome-offer' %}
     <script src="{{ 'curtainsuk-welcome-offer.js' | asset_url }}" defer></script>
   </body>
 </html>

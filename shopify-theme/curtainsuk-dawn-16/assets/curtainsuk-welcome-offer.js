@@ -1,17 +1,57 @@
-(function(){
+(function () {
   'use strict';
-  const dialog=document.querySelector('[data-cuk-welcome]');if(!dialog)return;
-  const offerKey='curtainsuk_welcome5_signup_v1',seenKey='curtainsuk_welcome_popup_seen_v1';
-  const stored=key=>{try{return localStorage.getItem(key);}catch{return null;}};
-  const save=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
-  const success=!!dialog.querySelector('[data-welcome-success]');
-  function reveal(){dialog.querySelector('[data-welcome-form-panel]').hidden=true;dialog.querySelector('[data-welcome-code-panel]').hidden=false;save(offerKey,'WELCOME5');window.dispatchEvent(new CustomEvent('curtainsuk:welcome-offer',{detail:{code:'WELCOME5'}}));}
-  function open(){if(!dialog.open)dialog.showModal();save(seenKey,'1');}
-  window.CurtainsUKWelcome={open,hasCode:()=>stored(offerKey)==='WELCOME5'};
-  dialog.querySelector('[data-welcome-close]').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
-  dialog.querySelector('[data-welcome-copy]').addEventListener('click',async event=>{try{await navigator.clipboard.writeText('WELCOME5');event.currentTarget.textContent='Copied';}catch{event.currentTarget.textContent='Code: WELCOME5';}});
-  if(success){reveal();open();}
-  else if(dialog.querySelector('[aria-invalid="true"]'))open();
-  else if(!stored(seenKey)&&!location.pathname.startsWith('/pages/build-my-rooms'))open();
+  const offerKey = 'curtainsuk_welcome5_signup_v1';
+  const dismissedKey = 'curtainsuk_inline_welcome_dismissed_v1';
+  const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+  const card = document.querySelector('[data-cuk-welcome-card]');
+  const dismiss = card?.querySelector('[data-cuk-welcome-dismiss]');
+  if (dismiss) {
+    card.hidden = read(dismissedKey) === '1';
+    dismiss.hidden = false;
+    dismiss.addEventListener('click', () => {
+      card.hidden = true;
+      save(dismissedKey, '1');
+      document.getElementById('MainContent')?.focus({ preventScroll: true });
+    });
+  }
+  const footer = document.querySelector('[data-cuk-welcome]');
+  if (!footer) return;
+  const formPanel = footer.querySelector('[data-welcome-form-panel]');
+  const codePanel = footer.querySelector('[data-welcome-code-panel]');
+  const copy = footer.querySelector('[data-welcome-copy]');
+  const invalid = footer.querySelector('[aria-invalid="true"]');
+  const success = footer.querySelector('[data-welcome-success]');
+  const reveal = () => {
+    if (formPanel) formPanel.hidden = true;
+    if (codePanel) codePanel.hidden = false;
+  };
+  const hasCode = () => read(offerKey) === 'WELCOME5';
+  const open = () => {
+    footer.scrollIntoView({ block: 'start' });
+    (hasCode() ? footer.querySelector('#cuk-welcome-title') : footer.querySelector('#cuk-welcome-email'))?.focus({ preventScroll: true });
+  };
+  window.CurtainsUKWelcome = { open, hasCode };
+  if (success) {
+    save(offerKey, 'WELCOME5');
+    reveal();
+    window.dispatchEvent(new CustomEvent('curtainsuk:welcome-offer', { detail: { code: 'WELCOME5' } }));
+    open();
+  } else if (invalid) {
+    footer.scrollIntoView({ block: 'start' });
+    invalid.focus({ preventScroll: true });
+  } else if (hasCode()) {
+    reveal();
+  }
+  if (copy) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('WELCOME5');
+        copy.textContent = 'Copied';
+      } catch {
+        copy.textContent = 'Code: WELCOME5';
+      }
+    });
+  }
 })();

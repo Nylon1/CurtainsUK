@@ -306,12 +306,12 @@
     const change = quickNode(compact ? 'a' : 'button','cuk-quick-price__change-fabric','Change fabric');
     if (compact) {
       const params = new URLSearchParams(location.search);
-      change.href = '/pages/fabric-library?view=browse-fabrics&density=compact';
+      const fromPreview = params.get('density') === 'compact';
+      change.href = '/pages/fabric-library?view=browse-fabrics' + (fromPreview ? '&density=compact' : '');
       try {
         const previous = new URL(params.get('returnTo') || '',location.origin);
         if (previous.origin === location.origin && previous.pathname === '/pages/fabric-library' &&
             previous.searchParams.get('view') === 'browse-fabrics') {
-          previous.searchParams.set('density','compact');
           change.href = previous.pathname + previous.search;
         }
       } catch { /* Keep the verified fallback for invalid return paths. */ }

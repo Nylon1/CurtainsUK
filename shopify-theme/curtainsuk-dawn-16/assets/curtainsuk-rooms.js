@@ -57,8 +57,10 @@
     prepare(root) {
       const form = root.querySelector('[data-cuk-checkout-form]');
       if (!form || root.dataset.roomsEnabled !== 'true') return;
-      const saved = Store.ensure();
-      editingRevision=saved.revision;
+      const embedded = Boolean(root.dataset.cukInlineFabric);
+      // Viewing a fabric should not create a basket or consume its pending room.
+      const saved = (embedded ? Store.read() : Store.ensure()) || { rooms: [] };
+      if (!embedded) editingRevision=saved.revision;
       const intent = Store.readIntent();
       const selected = saved.rooms.find(room=>room.room_id===(new URLSearchParams(location.search).get('room_id') || intent?.room_id));
       form.querySelectorAll('.cuk-field').forEach(el=>{ el.hidden=true; el.style.display='none'; el.querySelectorAll('input,select').forEach(input=>{input.required=false;input.disabled=true;}); });
@@ -74,7 +76,7 @@
       if(edited?.type==='CURTAIN'){form.elements.roomId.value=edited.roomId || '';form.elements.windowName.value=edited.curtain.window_name || '';}
       const toggle = ()=>{box.querySelector('[data-room-name]').hidden=Boolean(form.elements.roomId.value);};
       form.elements.roomId.addEventListener('change',toggle); toggle();
-      Store.clearIntent();
+      if (!embedded) Store.clearIntent();
       form.querySelector('button[type=submit]').textContent=new URLSearchParams(location.search).has('order_item')?'Update my order':'Add to my order';
     }
   };

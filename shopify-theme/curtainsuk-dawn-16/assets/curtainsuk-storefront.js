@@ -904,7 +904,7 @@
     const roomsEnabled = root.dataset.roomsEnabled === 'true';
     const roomIntent = roomsEnabled ? window.CurtainsUKRooms?.readIntent() : null;
     const savedHouseCurtains = (() => {
-      try { return roomsEnabled ? window.CurtainsUKRooms?.totals(window.CurtainsUKRooms.read() || window.CurtainsUKRooms.ensure()).curtains || 0 : 0; }
+      try { return roomsEnabled ? window.CurtainsUKRooms?.totals(window.CurtainsUKRooms.read() || (inlineFabric ? { rooms: [] } : window.CurtainsUKRooms.ensure())).curtains || 0 : 0; }
       catch { return 0; }
     })();
     const orderEdit = roomsEnabled && params.get('order_item') ? window.CurtainsUKRooms?.orderItem(window.CurtainsUKRooms.ensure(), params.get('order_item')) : null;
@@ -930,12 +930,12 @@
     const remembered = orderEdit ? {...orderEdit.curtain.configuration} : roomsFresh ? {} : readJson(PROJECT_KEY, {});
     restoreProject(form, remembered);
     const requestedFabric = params.get("fabric") || remembered.fabricId || "";
-    if (roomsFresh) {
+    if (roomsFresh && !inlineFabric) {
       beginNewCurtainDraft(root, form, requestedFabric);
       lastEvaluation = null;
     }
     if (roomsEnabled) {
-      try { if (roomsFresh) localStorage.removeItem(EVALUATION_KEY); window.CurtainsUKRoomsFlow.prepare(root); }
+      try { if (roomsFresh && !inlineFabric) localStorage.removeItem(EVALUATION_KEY); window.CurtainsUKRoomsFlow.prepare(root); }
       catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; form.querySelector('button[type=submit]').disabled = true; return; }
     }
     const requestedWindow = roomsFresh ? (inlineFabric ? "standard-window" : "") : (orderEdit ? remembered.windowSlug : (params.get("window") || root.dataset.windowSlug || remembered.windowSlug || "standard-window"));
@@ -962,7 +962,7 @@
     mtm.sync(form, catalog.windows.find((item) => item.slug === windowSelect.value), {
       construction: remembered.construction || '', stackDirection: remembered.stackDirection || '',
     });
-    rememberProject(projectSnapshot(form, root));
+    if (!inlineFabric) rememberProject(projectSnapshot(form, root));
     syncConfiguratorUrl(form);
     if (roomsFresh && !inlineFabric) {
       const clean = new URL(location.href);
@@ -970,7 +970,13 @@
       clean.searchParams.delete('window');
       history.replaceState(history.state, '', clean);
     }
-    emit("configurator_started", { window_type: windowSelect.value, surface: "shopify_dawn" });
+    let started = false;
+    const markStarted = () => {
+      if (started) return;
+      started = true;
+      emit("configurator_started", { window_type: windowSelect.value, surface: "shopify_dawn" });
+    };
+    if (!inlineFabric) markStarted();
 
     function showSavedReview(response) {
       reviewForm.classList.add("cuk-hidden");
@@ -1010,6 +1016,7 @@
       const state = mtm.read(form);
       const fingerprint = JSON.stringify(state);
       if (fingerprint === observedState) return;
+      markStarted();
       observedState = fingerprint;
       priceGate.changed(state);
       rememberProject(projectSnapshot(form, root));
@@ -1045,7 +1052,7 @@
       }, 0);
     });
     const savedReceipt = readJson(RECEIPT_KEY, null);
-    if (savedReceipt && JSON.stringify(savedReceipt.project) === JSON.stringify(projectSnapshot(form, root))) {
+    if (!inlineFabric && savedReceipt && JSON.stringify(savedReceipt.project) === JSON.stringify(projectSnapshot(form, root))) {
       showSavedReview(savedReceipt.receipt);
     }
 
@@ -1080,6 +1087,7 @@
     });
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      markStarted();
       clearTimeout(livePriceTimer);
       errorBox.hidden = true;
       result.hidden = true;

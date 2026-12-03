@@ -453,18 +453,62 @@
     button.before(priceRow);
     // Keep the original button a direct form child for existing quote handling.
     button.classList.add('cuk-compact-submit');
+    const checkout = root.dataset.cukInlineFabric && root.dataset.productionCheckout === 'true'
+      && root.dataset.roomsEnabled === 'true' && root.dataset.purchaseControlsEnabled === 'true'
+      && !new URLSearchParams(location.search).has('order_item')
+      ? result.querySelector('[data-cuk-checkout-form]') : null;
+    const checkoutButton = checkout?.querySelector('button[type="submit"]');
+    const checkoutError = checkout?.querySelector('[data-cuk-checkout-error]');
+    const actions = checkoutButton && checkoutError ? quickNode('div','cuk-compact-order') : null;
+    let add, addError;
+    if (actions) {
+      actions.hidden = true;
+      add = quickNode('button','cuk-button','Add to my order');
+      add.type = 'button';
+      add.disabled = true;
+      addError = quickNode('p','cuk-error');
+      addError.setAttribute('role','alert');
+      addError.hidden = true;
+      const reassurance = quickNode('p','cuk-compact-order__reassurance');
+      const guarantee = quickNode('a','cuk-text-link','5-year curtain workmanship guarantee');
+      guarantee.href = '/pages/made-to-measure-orders#workmanship-guarantee';
+      reassurance.append('Usually dispatched in 4–5 weeks', document.createElement('br'), guarantee);
+      actions.append(add,addError,reassurance);
+      button.after(actions);
+      display.setAttribute('aria-live','polite');
+      display.setAttribute('aria-atomic','true');
+    }
     const sync = () => {
       const exact = !result.hidden && outcome.textContent.trim() === 'INSTANT PRICE' && price.textContent.trim();
       const next = exact || '—';
       if (amount.textContent !== next) amount.textContent = next;
       delivery.hidden = !exact;
+      if (!actions) return false;
+      const ready = Boolean(exact && !checkout.hidden && !checkout.classList.contains('cuk-hidden')
+        && form.elements.windowSlug?.value === 'standard-window');
+      root.classList.toggle('cuk-quick-price--direct-order',ready);
+      actions.hidden = !ready;
+      add.disabled = !ready || checkoutButton.disabled;
+      const label = checkoutButton.disabled ? checkoutButton.textContent.trim() : 'Add to my order';
+      if (add.textContent !== label) add.textContent = label;
+      const problem = ready && !checkoutError.hidden ? checkoutError.textContent.trim() : '';
+      addError.hidden = !problem;
+      if (addError.textContent !== problem) addError.textContent = problem;
+      return ready;
     };
-    // The full quote remains the existing live region. This is just a visual
-    // readout of its current amount, never a second calculation or estimate.
+    if (actions) add.addEventListener('click',() => {
+      // Submit the existing rooms form, with the same price, stock and basket checks.
+      if (sync() && !checkoutButton.disabled) checkout.requestSubmit(checkoutButton);
+    });
     const watch = new MutationObserver(sync);
     watch.observe(result,{attributes:true,attributeFilter:['hidden']});
     watch.observe(price,{childList:true,subtree:true,characterData:true});
     watch.observe(outcome,{childList:true,subtree:true,characterData:true});
+    if (actions) {
+      watch.observe(checkout,{attributes:true,attributeFilter:['class','hidden']});
+      watch.observe(checkoutButton,{attributes:true,attributeFilter:['disabled'],childList:true,subtree:true,characterData:true});
+      watch.observe(checkoutError,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true,characterData:true});
+    }
     sync();
 
     if (root.dataset.cukInlineFabric) root.classList.add('cuk-quick-price--embedded');

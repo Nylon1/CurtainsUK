@@ -532,6 +532,15 @@
 .cuk-quick-price--embedded .cuk-wrap { width: 100%; padding-inline: .3rem; }
 .cuk-quick-price--embedded .cuk-layout { grid-template-columns: minmax(0,1fr); gap: 1rem; }
 .cuk-quick-price--embedded .cuk-result { position: static; }
+.cuk-quick-price--direct-order [data-cuk-result],
+.cuk-quick-price--direct-order .cuk-form > .cuk-compact-submit,
+.cuk-quick-price--direct-order .cuk-form > .cuk-hint,
+.cuk-compact-order [hidden],
+.cuk-compact-order[hidden] { display: none !important; }
+.cuk-quick-price--direct-order .cuk-form > .cuk-compact-price { grid-column: 1 / -1; }
+.cuk-compact-order > .cuk-button { min-height: 44px; width: 100%; }
+.cuk-compact-order__reassurance { margin: .6rem 0 0; font-size: 1.3rem; line-height: 1.5; }
+.cuk-compact-order__reassurance a { display: inline-flex; min-height: 44px; align-items: center; }
 .cuk-compact-price__display { display: grid; line-height: 1.12; gap: .25rem; }
 .cuk-compact-price__label { font-size: 1.35rem; font-weight: 650; }
 .cuk-compact-price__amount { color: #173e35; font-size: 2.5rem; font-variant-numeric: tabular-nums; }

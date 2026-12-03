@@ -28,7 +28,7 @@
 {{ 'curtainsuk-fabric-profile-studio.css' | asset_url | stylesheet_tag }}
 {{ 'curtainsuk-making-studio.css' | asset_url | stylesheet_tag }}
 
-<section class="cuk-profile" data-cuk-canonical-fabric-detail data-fabric-master-id="{{ metaobject.fabric_master_id.value | escape }}" data-purchase-controls-enabled="{{ settings.curtainsuk_purchase_controls_enabled }}" data-engine-base="/apps/curtainsuk-decision">
+<section class="cuk-profile" data-cuk-canonical-fabric-detail data-quote-css="{{ 'curtainsuk-premium.css' | asset_url | escape }}" data-fabric-master-id="{{ metaobject.fabric_master_id.value | escape }}" data-purchase-controls-enabled="{{ settings.curtainsuk_purchase_controls_enabled }}" data-engine-base="/apps/curtainsuk-decision">
   <div class="cuk-profile__wrap">
     <nav class="cuk-profile__crumb" aria-label="Breadcrumb"><a href="/pages/fabric-library?view=browse-fabrics">Fabric collection</a><span aria-hidden="true">/</span><span>{{ metaobject.brand.value | escape }}</span></nav>
     <header class="cuk-profile__hero" data-cuk-profile-hero>

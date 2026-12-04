@@ -38,6 +38,7 @@ async function harness(remembered: Record<string, unknown> = {}, rejectConstruct
     } });
   }
   // The actual premium wizard makes fields on other steps optional.
+  form.closest = (selector: string) => selector === '[data-cuk-configurator]' ? root : null;
   form.checkValidity = form.reportValidity = () => true;
   const pending: Promise<any>[] = [];
   form.requestSubmit = () => { pending.push(form.fire('submit')); };
@@ -72,11 +73,9 @@ async function harness(remembered: Record<string, unknown> = {}, rejectConstruct
     },
   };
   runInNewContext(readFileSync(scripts + 'curtainsuk-mtm-configurator.js', 'utf8'), context);
-  const source = readFileSync(scripts + 'curtainsuk-storefront.js', 'utf8');
-  const instrumented = source.replace('  document.querySelectorAll("[data-cuk-configurator]").forEach(initConfigurator);', '  globalThis.initForTest = initConfigurator;');
-  assert.notEqual(instrumented, source);
-  runInNewContext(instrumented, context);
-  await context.initForTest(root);
+  runInNewContext(readFileSync(scripts + 'curtainsuk-storefront.js', 'utf8'), context);
+  assert.equal(typeof context.window.CurtainsUKConfigurator?.mount, 'function');
+  await context.window.CurtainsUKConfigurator.mount(root);
   async function flush(wait = true) { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(callback => callback()); if (wait) await Promise.all(pending.splice(0)); }
   async function change(name: string, value: string) {
     const field = form.elements[name]; field.value = value;

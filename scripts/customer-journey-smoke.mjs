@@ -186,36 +186,38 @@ try {
       status: failures.length ? 'FAIL' : 'PASS', failures });
     await page.close();
   }
-  {
-    const page = await context.newPage();
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 780 }]) {
+    const compactContext = await browser.newContext({ viewport, isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
+    const page = await compactContext.newPage();
     const failures = [];
+    const browse = '/pages/fabric-library?view=browse-fabrics';
     try {
-      await page.goto(new URL('/pages/curtain-visualiser', origin).href, { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => document.querySelector('select[name="windowSlug"]')?.options.length > 1);
-      await page.locator('select[name="windowSlug"]').selectOption('standard-window');
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.locator('select[name="measurementBasis"]').selectOption('TRACK_WIDTH');
-      await page.locator('input[name="widthCm"]').fill('200');
-      await page.locator('input[name="dropCm"]').fill('220');
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.waitForFunction(() => document.querySelector('select[name="fabricId"]')?.options.length > 1);
-      await page.locator('select[name="fabricId"]').selectOption({ index: 1 });
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.locator('select[name="heading"]').selectOption('PENCIL_PLEAT');
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.locator('select[name="lining"]').selectOption('STANDARD');
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.locator('select[name="construction"]').selectOption('PAIR');
-      await page.locator('select[name="stackDirection"]').selectOption('SPLIT');
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.getByText('INSTANT PRICE', { exact: true }).waitFor({ timeout: 20_000 });
-      const body = await page.locator('body').innerText();
-      if (!/INSTANT PRICE\s*£[\d,.]+/.test(body) || !body.includes('200 cm width × 220 cm drop'))
-        failures.push('no usable live curtain price or dimensions');
-    } catch (error) { failures.push(String(error.message).slice(0, 160)); }
-    results.push({ name: 'Curtain live price', route: '/pages/curtain-visualiser',
+      await page.goto(new URL(browse, origin).href, { waitUntil: 'domcontentloaded' });
+      await page.locator('input[name="query"]').fill('Abeja Ivory');
+      const priceLink = page.getByRole('link', { name: 'Get a curtain price: Abeja in Ivory', exact: true });
+      // A keyboard activation is a real shopper path and avoids consent UI occluding a scrolled card.
+      await priceLink.press('Enter', { timeout: 20_000 });
+      await page.waitForURL(url => url.pathname === '/pages/fabric/sdg-f1325-02-abeja-ivory'
+        && url.hash === '#cuk-inline-curtain-quote');
+      const panel = page.locator('#cuk-inline-curtain-quote');
+      const form = panel.locator('.cuk-form');
+      await form.locator('select[name="measurementBasis"]').selectOption('TRACK_WIDTH');
+      await form.locator('input[name="widthCm"]').fill('180');
+      await form.locator('input[name="dropCm"]').fill('220');
+      await form.locator('select[name="heading"]').selectOption('PENCIL_PLEAT');
+      await form.locator('select[name="lining"]').selectOption('STANDARD');
+      await form.locator('select[name="construction"]').selectOption('PAIR');
+      await form.locator('select[name="stackDirection"]').selectOption('SPLIT');
+      await panel.locator('[data-cuk-result-price][data-cuk-exact-price-minor]:not([data-cuk-exact-price-minor=""])')
+        .waitFor({ state: 'attached', timeout: 20_000 });
+      const add = panel.getByRole('button', { name: 'Add to my order' });
+      if (!(await add.isVisible()) || !(await add.isEnabled())) failures.push('priced quote cannot be added to an order');
+      const dimensions = await panel.locator('[data-cuk-summary-dimensions]').textContent();
+      if (!dimensions?.includes('180 cm width × 220 cm drop')) failures.push('priced quote dimensions do not match');
+    } catch (error) { failures.push(String(error.message).slice(0, 220)); }
+    finally { await compactContext.close(); }
+    results.push({ name: `Curtain live compact price (${viewport.width}px)`, route: browse,
       status: failures.length ? 'FAIL' : 'PASS', failures });
-    await page.close();
   }
   {
     const page = await context.newPage();
@@ -243,11 +245,17 @@ try {
     try {
       await page.goto(new URL('/pages/fabric-library?view=browse-fabrics', origin).href,
         { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: 'Try Fiona' }).click({ timeout: 15_000 });
-      if (!await page.getByRole('button', { name: 'Start my consultation' }).isVisible())
-        failures.push('Naila/Fiona consultation entry unavailable');
+      await page.getByRole('link', { name: /Find my fabric direction/i }).click({ timeout: 15_000 });
+      await page.waitForURL(url => url.pathname === '/apps/curtainsuk-decision/consultation');
+      const errorMessage = page.locator('main').getByText(/temporarily unavailable/i);
+      const start = page.getByRole('button', { name: 'Start with my style', exact: true });
+      await errorMessage.or(start).first().waitFor({ timeout: 20_000 });
+      if (await errorMessage.isVisible()) throw new Error('Fabric Intelligence opened but the consultation session did not initialise');
+      await start.click();
+      await page.getByRole('heading', { name: 'What matters most from your curtains?', exact: true })
+        .waitFor({ timeout: 20_000 });
     } catch (error) { failures.push(String(error.message).slice(0, 160)); }
-    results.push({ name: 'Naila/Fiona entry', route: '/pages/fabric-library',
+    results.push({ name: 'Fabric Intelligence consultation entry', route: '/pages/fabric-library',
       status: failures.length ? 'FAIL' : 'PASS', failures });
     await page.close();
   }

@@ -14,7 +14,7 @@ test('pricing telemetry preserves bounded compatibility context and rejects extr
   const win: any = { Shopify: { customerPrivacy: { analyticsProcessingAllowed: () => true } },
     addEventListener() {}, fetch: async (url: string, options: any) => {
       if (url.endsWith('/journey')) { sent.push(options.body); return { ok: true }; }
-      return { status: 400, headers: { get: (name: string) => name === 'X-CurtainsUK-Diagnostic-Code' ? 'CONFIGURATION_CONSTRUCTION_NOT_ALLOWED' : name === 'X-CurtainsUK-Pricing-Context' ? JSON.stringify(diagnostic) : null } };
+      return { status: 400, headers: { get: (name: string) => name === 'X-CurtainsUK-Request-Id' ? '11111111-2222-4333-8444-555555555555' : name === 'CF-Ray' ? 'a68fabc4e81a1b2d-MAN' : name === 'X-CurtainsUK-Diagnostic-Code' ? 'CONFIGURATION_CONSTRUCTION_NOT_ALLOWED' : name === 'X-CurtainsUK-Pricing-Context' ? JSON.stringify(diagnostic) : null } };
     } };
   runInNewContext(readFileSync('shopify-theme/curtainsuk-dawn-16/assets/customer-journey.js', 'utf8'), {
     window: win, location, URL, Promise, document: { readyState: 'complete', referrer: '', addEventListener() {} },
@@ -28,8 +28,13 @@ test('pricing telemetry preserves bounded compatibility context and rejects extr
   const error = events.find(event => event.kind === 'ERROR')!;
   assert.deepEqual(error.error_detail?.pricingContext, diagnostic);
   assert.equal(error.error_detail?.reasonCode, 'CONFIGURATION_CONSTRUCTION_NOT_ALLOWED');
+  assert.equal(error.error_detail?.request?.requestId, '11111111-2222-4333-8444-555555555555');
+  assert.equal(error.error_detail?.request?.edgeRay, 'a68fabc4e81a1b2d-MAN');
   assert.doesNotMatch(sent.join(''), /987|432|Private Customer|SECRET|private=|widthCm|dropCm/);
   const raw = body.events.find((event: any) => event.kind === 'ERROR');
+  raw.detail.request.requestId = 'private@example.com';
+  assert.throws(() => parseJourneyBatch(body, 'Chrome/120'), /JOURNEY_INPUT_INVALID/);
+  raw.detail.request.requestId = '11111111-2222-4333-8444-555555555555';
   raw.detail.pricingContext.widthCm = 123;
   assert.throws(() => parseJourneyBatch(body, 'Chrome/120'), /JOURNEY_INPUT_INVALID/);
 });

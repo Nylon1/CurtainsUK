@@ -136,6 +136,30 @@
     }
   }
 
+  async function readAvailability(id) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      let retry = false;
+      try {
+        const response = await fetch('/apps/curtainsuk-decision/catalog?view=retail&browseGuide=1&fabric=' + encodeURIComponent(id), {
+          credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
+        });
+        if (!response.ok) {
+          const retryAfter = response.headers.get('Retry-After');
+          retry = response.status >= 500 && response.status <= 599
+            || response.status === 429 && (retryAfter === null || /^\d+$/.test(retryAfter) && Number(retryAfter) <= 1);
+          throw Error('Retail lookup unavailable');
+        }
+        return await response.json();
+      } catch (error) {
+        if (error.name === 'AbortError' || error instanceof TypeError) retry = true;
+        if (attempt === 1 || !retry) throw error;
+      } finally { clearTimeout(timeout); }
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
+
   async function check(root) {
     const id = root.dataset.fabricMasterId;
     const links = [...root.querySelectorAll('[data-cuk-make-curtains]')];
@@ -146,30 +170,50 @@
       setStatus('Made-to-measure ordering is currently unavailable.');
       return;
     }
-    try {
-      const response = await fetch('/apps/curtainsuk-decision/catalog?view=retail&browseGuide=1&fabric=' + encodeURIComponent(id), {
-        credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) throw Error('Retail lookup unavailable');
-      const result = await response.json();
-      if (result.fabric?.id !== id || result.fabric.orderReady !== true) {
-        setStatus(window.CurtainsUKCurtainStock(result.fabric?.id === id ? result.fabric : null));
-        return;
+    const retries = [...statuses].map(status => {
+      status.setAttribute('role', 'status');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cuk-profile__button cuk-profile__button--secondary';
+      button.textContent = 'Try again';
+      button.hidden = true;
+      button.style.display = 'none';
+      button.addEventListener('click', refresh);
+      status.after(button);
+      return button;
+    });
+    let busy = false;
+    async function refresh() {
+      if (busy) return;
+      busy = true;
+      retries.forEach(button => { button.hidden = true; button.style.display = 'none'; button.disabled = true; });
+      setStatus('Checking fabric availability…');
+      try {
+        const result = await readAvailability(id);
+        if (result.fabric?.id !== id || result.fabric.orderReady !== true) {
+          setStatus(window.CurtainsUKCurtainStock(result.fabric?.id === id ? result.fabric : null));
+          return;
+        }
+        if (links.some(link => link.dataset.href !== '/pages/curtain-visualiser?fabric=' + id)) {
+          throw Error('Curtain link identity mismatch');
+        }
+        for (const link of links) {
+          const href = link.dataset.href;
+          link.href = href;
+          link.removeAttribute('aria-disabled');
+          link.removeAttribute('tabindex');
+        }
+        setStatus(window.CurtainsUKCurtainStock(result.fabric));
+        compactQuote(root,links,id);
+      } catch {
+        setStatus('Fabric availability could not be confirmed. Please try again.');
+        retries.forEach(button => { button.hidden = false; button.style.display = ''; });
+      } finally {
+        busy = false;
+        retries.forEach(button => { button.disabled = false; });
       }
-      if (links.some(link => link.dataset.href !== '/pages/curtain-visualiser?fabric=' + id)) {
-        throw Error('Curtain link identity mismatch');
-      }
-      for (const link of links) {
-        const href = link.dataset.href;
-        link.href = href;
-        link.removeAttribute('aria-disabled');
-        link.removeAttribute('tabindex');
-      }
-      setStatus(window.CurtainsUKCurtainStock(result.fabric));
-      compactQuote(root,links,id);
-    } catch {
-      setStatus('Fabric stock could not be confirmed. Refresh to try again.');
     }
+    await refresh();
   }
   // The legacy library detail has already checked the same exact retail fabric.
   window.CurtainsUKFabricQuote = { mountRetailDetail(root, fabric) {

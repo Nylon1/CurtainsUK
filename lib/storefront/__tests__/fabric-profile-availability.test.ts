@@ -18,10 +18,11 @@ async function profile(body: unknown, statusCode = 200, purchaseControlsEnabled 
     attributes: new Set(['aria-disabled', 'tabindex']),
     removeAttribute(attribute: string) { this.attributes.delete(attribute); },
   }));
-  const notice = { textContent: '' };
+  const buttons: any[] = [];
+  const notice = { textContent: '', setAttribute() {}, after(button: unknown) { buttons.push(button); } };
   const root = {
     dataset: { fabricMasterId: 'pt-4271-147', purchaseControlsEnabled, cukCurtainChecked: '' },
-    querySelectorAll: () => links,
+    querySelectorAll: (selector: string) => selector === '[data-cuk-curtain-status]' ? [notice] : links,
     querySelector: () => notice,
   };
   const calls: string[] = [];
@@ -29,13 +30,17 @@ async function profile(body: unknown, statusCode = 200, purchaseControlsEnabled 
     readyState: 'complete',
     querySelectorAll: () => [root],
     addEventListener: () => {},
+    createElement: () => ({ hidden: true, disabled: false, style: {}, addEventListener() {} }),
   };
   const fetch = async (url: string) => {
     calls.push(url);
-    return { ok: statusCode === 200, json: async () => body };
+    return { ok: statusCode === 200, status: statusCode, headers: { get: () => null }, json: async () => body };
   };
-  runInNewContext(script, { document, fetch });
-  await new Promise(resolve => setImmediate(resolve));
+  runInNewContext(script, { document, fetch, AbortController, TypeError, URLSearchParams,
+    window: { CurtainsUKCurtainStock: (fabric: any) => fabric?.orderReady ? '' : 'This fabric is not currently available.' },
+    setTimeout: (fn: () => void, ms: number) => ms < 12000 ? setImmediate(fn) : 0, clearTimeout() {},
+  });
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve));
   return { links, notice, calls };
 }
 
@@ -64,7 +69,7 @@ test('the canonical fabric profile guards every curtain link and passes its exac
   assert.doesNotMatch(combined, /<a[^>]+\shref="{{ make_curtains_url/);
   assert.match(liquid, /jane_fabric={{ metaobject\.fabric_master_id\.value \| url_encode }}/);
   assert.match(liquid, /curtainsuk-profile-availability\.js/);
-  assert.match(browseFallback, /fabric\.orderReady === true \? `<a class="cuk-button" href="\$\{configureUrl\}">Make Curtains in This Fabric<\/a>` : '<button type="button" class="cuk-button" disabled>/);
+  assert.match(browseFallback, /fabric\.orderReady === true \? `<a class="cuk-button" href="\$\{configureUrl\}">Get a curtain price<\/a>` : '<button type="button" class="cuk-button" disabled>/);
   assert.match(browseFallback, /CurtainsUKJaneFabricHandoff\?\.mount\(detail, fabric\.id/);
 });
 

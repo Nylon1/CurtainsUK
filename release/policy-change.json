@@ -1,12 +1,15 @@
 {
   "classification": "OWNER_APPROVED_POLICY_CHANGE",
-  "previousRule": "Browser installation ran before all checks without bounded retry. A setup failure skipped checkout contracts and reported CHECKOUT_CONTRACT_FAILED. Later valid scan output did not explicitly clear the public-journeys missing-output incident.",
-  "newRule": "Checkout contracts run before browser setup. Browser installation has two bounded attempts; browser scans require successful setup. Skipped checks remain failing coverage with infrastructure reason codes, and valid later scan output clears the missing-output incident.",
-  "reason": "Run 43055714384 failed on Ubuntu mirror DNS resolution before any customer check ran. The owner requested deployment of the tested correction onto the latest production source.",
-  "ownerApprovedDecision": "The owner authorised this monitoring fix in chat on 11 November 2026 with Let us deploy it to latest. The separate exact-current-head GitHub approval required by release/policy-change.mjs remains pending; this record cannot approve itself.",
+  "previousRule": "The scheduled monitor uses Chromium only and leaves historical findings open when replacement checks use new IDs. Catalogue service exceptions can be classified as invalid input and canonical fabric availability has no recovery.",
+  "newRule": "Add WebKit shopping checks on mobile and desktop, preserve explicit replacement coverage for historical check IDs, and test bounded exact-fabric availability recovery and service-error classification. Required protected capability checks remain unchanged.",
+  "reason": "The 12 December Error Centre investigation found Safari-labelled HTTP 512 reports, intermittent database errors, and two stale open findings despite 66 current checks passing.",
+  "ownerApprovedDecision": "The owner authorised implementing and testing these fixes in chat on 12 December 2026. The separate exact-current-head GitHub owner approval is pending; this record cannot approve itself.",
   "approvalStatus": "EXACT_HEAD_OWNER_APPROVAL_PENDING",
   "changedProtectedSurfaces": [
     ".github/workflows/customer-journey-monitor.yml",
-    "release/policy-change.json"
+    "lib/storefront/__tests__/fabric-profile-availability.test.ts",
+    "lib/storefront/__tests__/catalogue-failure.test.ts",
+    "release/policy-change.json",
+    "lib/storefront/__tests__/browse-loading.test.ts"
   ]
 }

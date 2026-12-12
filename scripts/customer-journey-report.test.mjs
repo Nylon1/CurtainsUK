@@ -14,11 +14,12 @@ const scan = (status = 'PASS') => ({ schema: 1, checks: [
     reason: status === 'FAIL' ? 'no usable live curtain price' : null },
 ] });
 
-function report(env = {}, source) {
+function report(env = {}, source, webkit) {
   const cwd = mkdtempSync(join(tmpdir(), 'curtainsuk-monitor-report-'));
   try {
     writeFileSync(join(cwd, 'customer-monitor-started-at.txt'), new Date().toISOString());
     if (source !== undefined) writeFileSync(join(cwd, 'customer-journey-monitor.json'), JSON.stringify(source));
+    if (webkit !== undefined) writeFileSync(join(cwd, 'customer-webkit-monitor.json'), JSON.stringify(webkit));
     execFileSync(process.execPath, [script], { cwd, env: { ...process.env,
       GIT_DIR: gitDir, GITHUB_RUN_ID: '43055714384', GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: 'a'.repeat(40),
       DEPENDENCY_OUTCOME: 'success', BROWSER_OUTCOME: 'success', SCAN_OUTCOME: 'success',
@@ -84,4 +85,35 @@ test('a later complete scan clears the missing-output incident', () => {
   const health = monitorHealth([stored(failed), stored(recovered)]);
   assert.equal(health.state, 'HEALTHY');
   assert.equal(health.incidents.length, 0);
+});
+
+test('renamed coverage reconciles old incidents only when every replacement is present', () => {
+  const rows = [
+    { name: 'Curtain live compact price (1366px)', route: '/pages/fabric-library', status: 'PASS' },
+    { name: 'Curtain live compact price (390px)', route: '/pages/fabric-library', status: 'PASS' },
+    { name: 'Fabric Intelligence consultation entry', route: '/pages/fabric-library', status: 'PASS' },
+  ];
+  const result = report({}, { schema: 1, checks: rows });
+  assert.equal(result.checks.find(row => row.id === 'curtain-live-price').status, 'PASS');
+  assert.equal(result.checks.find(row => row.id === 'naila-fiona-entry').status, 'PASS');
+  const incomplete = report({}, { schema: 1, checks: rows.slice(0, 1) });
+  assert.equal(incomplete.checks.some(row => row.id === 'curtain-live-price'), false);
+  const failed = report({}, { schema: 1, checks: rows.map((row, i) => i === 1 ? { ...row, status: 'FAIL', failures: ['price unavailable'] } : row) });
+  assert.equal(failed.checks.find(row => row.id === 'curtain-live-price').status, 'FAIL');
+});
+
+test('missing WebKit output cannot masquerade as passing browser coverage', () => {
+  const result = report({ WEBKIT_OUTCOME: 'success' }, scan());
+  assert.equal(result.checks.find(row => row.id === 'webkit-coverage').status, 'FAIL');
+});
+
+test('complete WebKit results report browser failures and preserve critical price coverage', () => {
+  const checks = Array.from({ length: 8 }, (_, i) => ({ id: `webkit-shopping-${i}`,
+    name: 'WebKit Curtain price', route: '/pages/fabric-library', status: i === 1 ? 'FAIL' : 'PASS' }));
+  const result = report({ WEBKIT_OUTCOME: 'failure' }, scan(), { schema: 1, checks });
+  assert.equal(result.checks.find(row => row.id === 'webkit-shopping-1').severity, 'CRITICAL');
+  assert.equal(result.checks.find(row => row.id === 'webkit-shopping-1').status, 'FAIL');
+  assert.equal(result.checks.find(row => row.id === 'webkit-coverage').status, 'FAIL');
+  const incomplete = report({ WEBKIT_OUTCOME: 'success' }, scan(), { schema: 1, checks: checks.slice(0, 1) });
+  assert.equal(incomplete.checks.find(row => row.id === 'webkit-coverage').status, 'FAIL');
 });

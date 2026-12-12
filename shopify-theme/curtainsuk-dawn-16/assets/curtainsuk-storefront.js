@@ -170,7 +170,7 @@
         try { data = await response.json(); }
         catch (error) { if (controller.signal.aborted || response.ok) throw error; data = {}; }
         if (response.ok) return data;
-        retry = [429, 500, 502, 503, 504].includes(response.status);
+        retry = response.status === 429 || response.status >= 500 && response.status <= 599;
         const error = new Error(data.error || "The fabrics could not be refreshed just now.");
         error.status = response.status;
         if (response.status === 429) {
@@ -181,8 +181,8 @@
         throw error;
       } catch (error) {
         if (signal.aborted) throw new DOMException("Browse request replaced", "AbortError");
-        // Fetch failures and timeouts are retryable; ordinary 4xx and other
-        // server responses are not. A long Retry-After must not hold the UI.
+        // Fetch failures and timeouts are retryable; ordinary 4xx responses
+        // are not. A long Retry-After must not hold the UI.
         const retryAfter = error.status === 429 ? Number(error.retryAfter) : 0;
         if (error.name === "AbortError" || error instanceof TypeError) retry = true;
         if (attempt === 1 || !retry || (error.status === 429 && retryAfter > 2)) throw error;

@@ -37,6 +37,7 @@ import { createSupplierServiceClient } from '@/lib/supabase/supplier-service';
 import { recordOperationalError } from '@/lib/storefront/operational-error';
 import { priceRejectionDetails } from '@/lib/storefront/price-rejection';
 import { priceDiagnosticContext } from '@/lib/storefront/price-diagnostics';
+import { catalogueFailureStatus } from '@/lib/storefront/catalogue-failure';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ function errorResponse(error: unknown, fallback: string, operation?: string) {
     ? 503
     : code.startsWith("SHOPIFY_PROXY_")
         ? 401
-        : 400);
+        : operation === 'catalog' ? catalogueFailureStatus(error) : 400);
   const priceRejection = operation === 'price' && status === 400 ? priceRejectionDetails(error) : null;
   const message = rateLimit?.message ?? (replayStatus
     ? "This signed request has already been processed."
@@ -159,11 +160,13 @@ export async function GET(request: Request, context: { params: Promise<{ operati
     }
     return NextResponse.json(await buildDatabaseShopifyCatalogPayload(params.get("fabric") ?? undefined), { headers: PUBLIC_NO_STORE_HEADERS });
   } catch (error) {
-    const response = errorResponse(error, "Unable to load the fabric catalogue");
+    const raw = (await context.params).operation;
+    const response = errorResponse(error, "Unable to load the fabric catalogue", raw);
     if (response.status >= 500) {
-      const raw = (await context.params).operation;
-      await recordOperationalError({ routePath: isShopifyProxyOperation(raw) ? `/api/staging/shopify-proxy/${raw}` : '/api/staging/shopify-proxy',
+      const requestId = await recordOperationalError({ routePath: isShopifyProxyOperation(raw) ? `/api/staging/shopify-proxy/${raw}` : '/api/staging/shopify-proxy',
         code: 'APP_PROXY_UNAVAILABLE', status: response.status, source: 'HANDLED', cause: error });
+      response.headers.set('X-CurtainsUK-Request-Id', requestId);
+      if (raw === 'catalog') response.headers.set('X-CurtainsUK-Diagnostic-Code', 'CATALOGUE_SERVICE_UNAVAILABLE');
     }
     return response;
   }

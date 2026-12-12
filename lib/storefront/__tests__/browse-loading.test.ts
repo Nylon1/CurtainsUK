@@ -30,7 +30,7 @@ function requestWith(responses: ((signal: AbortSignal) => Promise<unknown>)[], f
     },
   };
   const instrumented = source.replace(
-    '  document.querySelectorAll("[data-cuk-configurator]").forEach(initConfigurator);',
+    '  document.querySelectorAll("[data-cuk-configurator]").forEach(mountConfigurator);',
     '  globalThis.__browseTest = { fetchBrowseJson, fetchJson, fetchNailaBrowse, restoreBrowseUrlFilters };',
   );
   assert.notEqual(instrumented, source);
@@ -46,12 +46,14 @@ function response(status: number, data: unknown, retryAfter?: string) {
   });
 }
 
-test('ordinary Browse GET recovers once from a transient 503 and preserves guide data', async () => {
+test('ordinary Browse GET recovers once from transient 503 and 512 responses and preserves guide data', async () => {
   const data = { fabrics: [{ browseGuide: { amountMinor: 12345, currency: 'GBP', policy: 'curtainsuk-browse-guide-v1' } }] };
-  const { fetchBrowseJson, calls, optionsSeen } = requestWith([response(503, {}), response(200, data)]);
+  for (const status of [503, 512]) {
+  const { fetchBrowseJson, calls, optionsSeen } = requestWith([response(status, {}), response(200, data)]);
   assert.deepEqual(await fetchBrowseJson('https://www.curtainsuk.com/api/catalog', new AbortController().signal), data);
   assert.equal(calls.length, 2);
   assert.equal(optionsSeen[0].method, 'GET');
+  }
 });
 
 test('final transient failure stops after one retry', async () => {
@@ -124,7 +126,8 @@ test('Browse URL restoration creates bounded governed hidden fields before a req
     finish: 'matte', character: 'calm', guidePrice: '50-100', query: '  Prestigious  ',
     naila: '1', supplierCost: '999',
   }));
-  assert.deepEqual(Object.keys(form.elements).sort(), ['character', 'colour', 'finish', 'guidePrice', 'pattern', 'query', 'texture'].sort());
+  assert.deepEqual(Object.keys(form.elements).sort(), ['availability', 'character', 'colour', 'finish', 'guidePrice', 'pattern', 'query', 'texture'].sort());
+  assert.equal(form.elements.availability.value, '');
   assert.equal(form.elements.colour.value, 'blue,white/cream,beige/taupe,yellow/gold');
   assert.equal(form.elements.pattern.value, 'botanical');
   assert.equal(form.elements.texture.value, 'smooth');

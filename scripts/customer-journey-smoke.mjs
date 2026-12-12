@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
+import { romanCurrentPriceReady, expectedSignIn } from './monitor-shopping-probes.mjs';
 
 const origin = process.env.CURTAINSUK_SMOKE_ORIGIN || 'https://www.curtainsuk.com';
 const browserPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
@@ -225,14 +226,18 @@ try {
     try {
       await page.goto(new URL('/apps/curtainsuk-decision/roman/shop.html', origin).href,
         { waitUntil: 'domcontentloaded' });
-      await page.locator('.fabric-card').first().waitFor({ timeout: 20_000 });
+      await page.locator('#fabric-search').fill('Abeja Ivory');
+      await page.locator('#fabric-search').press('Enter');
+      const fabric = page.locator('.fabric-card[data-fabric="sdg-f1325-02"]');
+      await fabric.waitFor({ timeout: 20_000 });
       await page.locator('#width').fill('140');
       await page.locator('#drop').fill('140');
-      await page.locator('.fabric-card').first().click();
-      await page.waitForFunction(() => /ESTIMATED PRICE\s*£[\d,.]+/.test(document.body.innerText),
+      await fabric.click();
+      await page.waitForFunction(romanCurrentPriceReady,
         undefined, { timeout: 20_000 });
       const body = await page.locator('body').innerText();
-      if (!body.includes('140 × 140 cm') || !body.includes('full Evans kit'))
+      if (await page.locator('#width').inputValue() !== '140' || await page.locator('#drop').inputValue() !== '140'
+        || !body.includes('full Evans kit') || !(await page.locator('#add-to-cart').isEnabled()))
         failures.push('Roman price lacks dimensions or complete kit');
     } catch (error) { failures.push(String(error.message).slice(0, 160)); }
     results.push({ name: 'Roman live price', route: '/apps/curtainsuk-decision/roman/shop.html',
@@ -281,11 +286,7 @@ try {
     const route = `/apps/curtainsuk-decision/${service}`;
     const failures = [];
     try {
-      const response = await context.request.post(new URL(route, origin).href,
-        { data: {}, timeout: 15_000 });
-      const body = await response.json();
-      if (response.status() !== 401 || body.error !== 'CUSTOMER_SIGN_IN_REQUIRED')
-        failures.push('expected adviser sign-in boundary changed');
+      await expectedSignIn(context.request, new URL(route, origin).href);
     } catch (error) { failures.push(String(error.message).slice(0, 160)); }
     results.push({ name: `${service} expected sign in`, route,
       status: failures.length ? 'FAIL' : 'PASS', failures });

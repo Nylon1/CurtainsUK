@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2; do
-            if timeout --kill-after=10s 120s npx playwright install --with-deps chromium; then
+            if timeout --kill-after=10s 120s npx playwright install --with-deps chromium webkit; then
               exit 0
             fi
             echo "::warning::Browser setup attempt $attempt failed; customer browser checks have not run."
@@ -81,6 +81,12 @@ jobs:
           else
             node scripts/customer-site-sitemap-scan.mjs | tee customer-sitemap-monitor.log
           fi
+      - name: Check WebKit shopping on mobile and desktop
+        id: webkit
+        if: steps.browsers.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node scripts/customer-webkit-smoke.mjs
       - name: Record authenticated journey health heartbeat
         id: publish
         if: always()
@@ -92,6 +98,7 @@ jobs:
           SCAN_OUTCOME: ${{ steps.scan.outcome }}
           CONTRACT_OUTCOME: ${{ steps.contracts.outcome }}
           SITEMAP_OUTCOME: ${{ steps.sitemap.outcome }}
+          WEBKIT_OUTCOME: ${{ steps.webkit.outcome }}
         run: |
           set -euo pipefail
           node scripts/customer-journey-report.mjs
@@ -112,17 +119,18 @@ jobs:
             customer-sitemap-monitor.log
             customer-journey-monitor.json
             customer-journey-report.json
+            customer-webkit-monitor.json
           if-no-files-found: ignore
       - name: Open or close critical journey incident
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          OUTCOME: ${{ steps.scan.outcome }}-${{ steps.contracts.outcome }}-${{ steps.sitemap.outcome }}-${{ steps.publish.outcome }}
+          OUTCOME: ${{ steps.scan.outcome }}-${{ steps.contracts.outcome }}-${{ steps.sitemap.outcome }}-${{ steps.publish.outcome }}-${{ steps.webkit.outcome }}
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           issue=$(gh issue list --repo "$GH_REPO" --state open --search 'CurtainsUK critical journey monitor failed in:title' --json number --jq '.[0].number // empty')
-          if [ "$OUTCOME" != success-success-success-success ]; then
+          if [ "$OUTCOME" != success-success-success-success-success ]; then
             if [ -z "$issue" ]; then
               gh issue create --repo "$GH_REPO" --title 'CurtainsUK critical journey monitor failed' --body "A customer journey, contract, link scan or monitor reporting check failed. Check the attached run log: $RUN_URL"
             else

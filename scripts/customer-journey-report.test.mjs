@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+import { romanCurrentPriceReady, expectedSignIn } from './monitor-shopping-probes.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -116,4 +118,25 @@ test('complete WebKit results report browser failures and preserve critical pric
   assert.equal(result.checks.find(row => row.id === 'webkit-coverage').status, 'FAIL');
   const incomplete = report({ WEBKIT_OUTCOME: 'success' }, scan(), { schema: 1, checks: checks.slice(0, 1) });
   assert.equal(incomplete.checks.find(row => row.id === 'webkit-coverage').status, 'FAIL');
+});
+
+test('Roman monitor checks the current amount rather than heading copy or a former price', () => {
+  for (const [value, expected] of [['£240', true], ['£240.00', true], ['£1,240.00', true], ['£0.00', false], ['Calculating…', false], ['Price to confirm', false], ['—', false]]) {
+    const ready = runInNewContext(`(${romanCurrentPriceReady})()`, { document: { querySelector(selector) {
+      assert.equal(selector, '#price'); return { textContent: value };
+    } } });
+    assert.equal(ready, expected);
+  }
+});
+const response = (status, text) => ({ status: () => status, text: async () => text });
+test('sign-in probe recovers once from an upstream failure without accepting a wrong boundary', async () => {
+  let count = 0;
+  const post = async (_url, options) => {
+    assert.deepEqual(options.data, {});
+    return ++count === 1 ? response(512, '') : response(401, '{"error":"CUSTOMER_SIGN_IN_REQUIRED"}');
+  };
+  await expectedSignIn({ post }, 'https://example.test/jane', async () => {});
+  assert.equal(count, 2);
+  for (const result of [response(200, '{}'), response(401, ''), response(401, '{"error":"DIFFERENT"}')])
+    await assert.rejects(expectedSignIn({ post: async () => result }, 'https://example.test/jane', async () => {}));
 });

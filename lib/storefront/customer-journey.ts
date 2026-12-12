@@ -67,7 +67,7 @@ export type JourneyErrorDetail = {
   origin: string; feature: string;
   messageText?: string | null; frames?: JourneyErrorFrame[]; reasonCode?: string | null;
   pricingContext?: PriceDiagnosticContext;
-  request?: { method: string; route: string } | null;
+  request?: { method: string; route: string; requestId?: string; edgeRay?: string } | null;
 };
 
 export type JourneyEvent = {
@@ -122,7 +122,9 @@ function parseErrorDetail(value: unknown, kind: unknown): JourneyErrorDetail | n
           && Number(position) >= 1 && Number(position) <= 10_000_000);
     })) throw Error("JOURNEY_INPUT_INVALID");
     const request = detail.request === null ? null : object(detail.request);
-    if (detail.request !== null && (!request || Object.keys(request).sort().join(',') !== 'method,route'
+    if (detail.request !== null && (!request || !['method,route', 'method,requestId,route', 'edgeRay,method,route', 'edgeRay,method,requestId,route'].includes(Object.keys(request).sort().join(','))
+      || ('requestId' in request && (typeof request.requestId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:-\d{10})?$/i.test(request.requestId)))
+      || ('edgeRay' in request && (typeof request.edgeRay !== 'string' || !/^[a-f0-9]{16,32}-[A-Z]{3}$/i.test(request.edgeRay)))
       || !['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(String(request.method))
       || typeof request.route !== 'string' || !safeApiRoute(request.route))) throw Error("JOURNEY_INPUT_INVALID");
   }

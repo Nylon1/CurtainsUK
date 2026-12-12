@@ -146,16 +146,22 @@
     } catch { return null; }
   }
 
-  function apiDetail(message, route, method, cause = null, reasonCode = null, pricingContext = null) {
+  function apiDetail(message, route, method, cause = null, reasonCode = null, pricingContext = null, response = null) {
     const frames = stackFrames(cause);
     const first = frames[0];
     let causeMessage = null;
     try { causeMessage = typeof cause === 'string' ? cause : cause?.message; } catch { /* Cross-origin errors may be inaccessible. */ }
+    const requestId = response?.headers?.get?.('X-CurtainsUK-Request-Id') || response?.headers?.get?.('X-Request-Id');
+    const edgeRay = response?.headers?.get?.('CF-Ray');
+    const correlation = {
+      ...(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:-\d{10})?$/i.test(requestId || '') ? { requestId } : {}),
+      ...(/^[a-f0-9]{16,32}-[A-Z]{3}$/i.test(edgeRay || '') ? { edgeRay } : {}),
+    };
     return { type: message === 'NETWORK_REQUEST_FAILED' ? 'NetworkError' : 'HttpError', message,
       script: first?.script || null, line: first?.line || null, column: first?.column || null,
       origin: first?.origin || 'APP', feature: apiFeature(route),
       messageText: redactedMessage(causeMessage), frames, reasonCode, ...(pricingContext ? { pricingContext } : {}), request: safeApiRoute(route)
-        ? { method: /^(GET|POST|PUT|PATCH|DELETE)$/.test(method) ? method : 'GET', route: safeApiRoute(route) } : null };
+        ? { method: /^(GET|POST|PUT|PATCH|DELETE)$/.test(method) ? method : 'GET', route: safeApiRoute(route), ...correlation } : null };
   }
 
   function redactedMessage(value) {
@@ -406,7 +412,7 @@
               if (response.status >= 500 || [400, 404, 409].includes(response.status))
                 record('ERROR', 'API_FAILURE', response.status >= 500 ? 'API_SERVER_ERROR' : 'API_REQUEST_REJECTED',
                   response.status, path(location.href), apiDetail(response.status >= 500 ? 'HTTP_SERVER_ERROR' :
-                    'HTTP_REQUEST_REJECTED', route, method));
+                    'HTTP_REQUEST_REJECTED', route, method, null, null, null, response));
             }, (error) => {
               if (error?.name === 'AbortError' || args[1]?.signal?.aborted) return;
               record('ERROR', 'API_FAILURE', 'API_NETWORK_ERROR', null, path(location.href),
@@ -469,9 +475,9 @@
           const diagnostic = response.headers?.get?.('X-CurtainsUK-Diagnostic-Code');
           const reasonCode = safeApiRoute(nativePath) && /^[A-Z][A-Z0-9_]{1,63}$/.test(diagnostic || '') ? diagnostic : null;
           if (response.status >= 500) record('ERROR', 'API_FAILURE', 'API_SERVER_ERROR', response.status,
-            path(location.href), apiDetail('HTTP_SERVER_ERROR', nativePath, method, null, reasonCode));
+            path(location.href), apiDetail('HTTP_SERVER_ERROR', nativePath, method, null, reasonCode, null, response));
           else if ([400, 404, 409].includes(response.status)) record('ERROR', 'API_FAILURE', 'API_REQUEST_REJECTED',
-            response.status, path(location.href), apiDetail('HTTP_REQUEST_REJECTED', nativePath, method, null, reasonCode, priceContext(response, nativePath)));
+            response.status, path(location.href), apiDetail('HTTP_REQUEST_REJECTED', nativePath, method, null, reasonCode, priceContext(response, nativePath), response));
         }, (error) => {
           if (enabled && performance.now() - started >= 5000) record('PERFORMANCE', 'API_SLOW', 'API_OVER_5S');
           record('ERROR', 'API_FAILURE', 'API_NETWORK_ERROR', null, path(location.href),

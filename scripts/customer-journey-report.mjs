@@ -51,12 +51,43 @@ try {
       feature, route, status: row.status, severity,
       reason: row.status === 'FAIL' ? reason(row.failures || [row.reason || '']) : null });
   }
+  // Keep the historical incident IDs until their replacement coverage passes.
+  // Absence never implies recovery, and both compact price viewports are required.
+  for (const [id, name, replacements] of [
+    ['curtain-live-price', 'Curtain live price', ['curtain-live-compact-price-1366px', 'curtain-live-compact-price-390px']],
+    ['naila-fiona-entry', 'Naila/Fiona entry', ['fabric-intelligence-consultation-entry']],
+  ]) {
+    if (checks.some(check => check.id === id)) continue;
+    const coverage = replacements.map(replacement => checks.find(check => check.id === replacement));
+    if (!coverage.every(Boolean)) continue;
+    const failed = coverage.find(check => check.status === 'FAIL');
+    checks.push({ ...coverage[0], id, name, status: failed ? 'FAIL' : 'PASS', reason: failed?.reason || null });
+  }
   checks.push({ id: 'public-journeys', name: 'Public journey monitor output', feature: 'BACKEND',
     route: '/', status: 'PASS', severity: 'CRITICAL', reason: null });
 } catch {
   const unavailable = notRunReason(value('SCAN_OUTCOME'), true);
   checks.push({ id: 'public-journeys', name: 'Public journey monitor unavailable', feature: 'BACKEND',
     route: '/', status: 'FAIL', severity: 'CRITICAL', reason: unavailable || 'MONITOR_OUTPUT_MISSING' });
+}
+if (value('WEBKIT_OUTCOME')) {
+  try {
+    if (!['success', 'failure'].includes(value('WEBKIT_OUTCOME'))) throw Error('not run');
+    const source = JSON.parse(readFileSync('customer-webkit-monitor.json', 'utf8'));
+    if (source.schema !== 1 || source.checks?.length !== 8) throw Error('missing output');
+    for (const row of source.checks) {
+      if (!/^webkit-[a-z0-9-]{1,60}$/.test(row.id) || !['PASS', 'FAIL'].includes(row.status)) throw Error('invalid output');
+      const [feature, severity] = classify(row.name, row.route);
+      checks.push({ id: row.id, name: row.name, route: row.route, feature, severity,
+        status: row.status, reason: row.status === 'FAIL' ? 'WEBKIT_JOURNEY_FAILED' : null });
+    }
+    checks.push({ id: 'webkit-coverage', name: 'WebKit shopping coverage', route: '/', feature: 'BACKEND', severity: 'HIGH',
+      status: value('WEBKIT_OUTCOME') === 'success' ? 'PASS' : 'FAIL',
+      reason: value('WEBKIT_OUTCOME') === 'success' ? null : 'WEBKIT_JOURNEY_FAILED' });
+  } catch {
+    checks.push({ id: 'webkit-coverage', name: 'WebKit shopping coverage unavailable', route: '/', feature: 'BACKEND', severity: 'HIGH',
+      status: 'FAIL', reason: 'MONITOR_WEBKIT_COVERAGE_UNAVAILABLE' });
+  }
 }
 for (const [id, name, feature, route, severity, outcome, failure] of [
   ['checkout-contracts', 'Pricing and checkout contracts', 'CHECKOUT', '/pages/build-my-rooms',

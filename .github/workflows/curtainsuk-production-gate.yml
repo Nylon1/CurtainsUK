@@ -49,6 +49,15 @@ jobs:
           cp "$RUNNER_TEMP/curtainsuk-candidate-export.receipt.json" artifacts/production-gate/source-receipt.json
       - name: Run baseline assertions against both trees
         run: node trusted/release/gate.mjs candidate trusted
+      - name: Check availability recovery and monitor reporting
+        working-directory: candidate
+        run: |
+          node --import tsx --test --test-concurrency=1 \
+            lib/storefront/__tests__/browse-loading.test.ts \
+            lib/storefront/__tests__/fabric-profile-availability.test.ts \
+            lib/storefront/__tests__/catalogue-failure.test.ts \
+            lib/storefront/customer-journey-error-detail.test.ts \
+            scripts/customer-journey-report.test.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

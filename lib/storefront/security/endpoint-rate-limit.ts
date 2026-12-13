@@ -44,7 +44,7 @@ export async function consumeEndpointRateLimit(
     p_fingerprint_sha256: fingerprintSha256,
     p_limit: policy.limit,
     p_window_seconds: policy.windowSeconds,
-  });
+  }).abortSignal(AbortSignal.timeout(3_000));
   if (error) {
     console.error("CURTAINSUK_RATE_LIMIT_RPC_FAILED", /^[A-Z0-9_]{1,20}$/.test(error.code ?? "") ? error.code : "TRANSPORT_OR_UNKNOWN");
   }

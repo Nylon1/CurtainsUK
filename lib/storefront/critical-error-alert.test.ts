@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { completedTenMinuteWindow, criticalGroups } from './critical-error-alert';
+import { completedTenMinuteWindow, criticalGroups, criticalAlertNotification } from './critical-error-alert';
 
 test('critical alert checks one completed ten-minute window', () => {
   const window = completedTenMinuteWindow(new Date('2026-11-07T12:25:03.000Z'));
@@ -8,17 +8,27 @@ test('critical alert checks one completed ten-minute window', () => {
     end: new Date('2026-11-07T12:20:00.000Z') });
 });
 
-test('critical alerts surface tool failures but do not page on one cancelled browse request', () => {
-  const event = (code: string, feature: string) => ({ code, status: null,
-    page_path: '/pages/room-visualiser', error_detail: { feature } });
+test('service attention excludes successful diagnostic reports and alert delivery loops', () => {
   const groups = criticalGroups([
-    event('ROOM_FRAME_RENDER_FAILED', 'ROOM_VISUALISER'),
-    event('API_NETWORK_ERROR', 'FABRICS'),
-    event('EMBEDDED_EXCEPTION', 'SMART_TRACK_STUDIO'),
-    event('EMBEDDED_EXCEPTION', 'GENERAL'),
-  ], [{ code: 'SMART_TRACK_SCENE_FAILED', route_path: '/api/staging/shopify-proxy/smart-track' },
-    { code: 'HOURLY_DIGEST_DELIVERY_FAILED', route_path: '/api/cron/error-centre-digest' }]);
-  assert.deepEqual(groups.map(group => group.code), [
-    'EMBEDDED_EXCEPTION', 'ROOM_FRAME_RENDER_FAILED', 'SMART_TRACK_SCENE_FAILED',
+    { code: 'APP_PROXY_UNAVAILABLE', status: 503, route_path: '/api/staging/shopify-proxy/catalog' },
+    { code: 'APP_PROXY_UNAVAILABLE', status: 503, route_path: '/api/staging/shopify-proxy/catalog' },
+    { code: 'SMART_TRACK_SCENE_FAILED', status: 500, route_path: '/api/staging/shopify-proxy/smart-track' },
+    { code: 'HOURLY_DIGEST_DELIVERY_FAILED', status: 500, route_path: '/api/cron/error-centre-digest' },
+    { code: 'CRITICAL_ALERT_DELIVERY_FAILED', status: 500, route_path: '/api/cron/error-centre-digest' },
+    { code: 'MONITOR_STALE_ALERT_FAILED', status: 500, route_path: '/api/cron/error-centre-digest' },
+    { code: 'REQUEST_REJECTED', status: 429, route_path: '/api/staging/shopify-proxy/catalog' },
   ]);
+  assert.deepEqual(groups, [{ code: 'APP_PROXY_UNAVAILABLE', path: '/api/staging/shopify-proxy/catalog', count: 2 }]);
+});
+
+test('repeated service failures keep an identical provider request throughout the day', () => {
+  const group = { code: 'APP_PROXY_UNAVAILABLE', path: '/api/staging/shopify-proxy/catalog', count: 1 };
+  const first = criticalAlertNotification(group, new Date('2026-12-18T01:25:00Z'));
+  const repeated = criticalAlertNotification({ ...group, count: 100 }, new Date('2026-12-18T23:55:00Z'));
+  assert.deepEqual(repeated, first);
+  assert.ok(first.idempotencyKey.length < 256);
+  assert.notEqual(criticalAlertNotification({ ...group, path: '/api/staging/shopify-proxy/price' },
+    new Date('2026-12-18T01:25:00Z')).idempotencyKey, first.idempotencyKey);
+  assert.notEqual(criticalAlertNotification(group, new Date('2026-12-19T01:25:00Z')).idempotencyKey,
+    first.idempotencyKey);
 });

@@ -1,6 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { previousCompletedHour, sendHourlyErrorCentreDigest } from '@/lib/storefront/hourly-error-centre-digest';
 import { PRIVATE_NO_STORE_HEADERS } from '@/lib/storefront/security/http';
 import { retrySampleCreditEmails } from '@/lib/storefront/sample-credit-server';
 import { sendSampleToSaleJourney } from '@/lib/storefront/sample-to-sale-email-server';
@@ -28,7 +27,7 @@ export async function GET(request: Request) {
     catch { await recordOperationalError({routePath:'/api/cron/error-centre-digest',code:'CRITICAL_ALERT_DELIVERY_FAILED',source:'HANDLED'}); }
     try { await sendMonitorStaleAlert(); }
     catch { await recordOperationalError({routePath:'/api/cron/error-centre-digest',code:'MONITOR_STALE_ALERT_FAILED',source:'HANDLED'}); }
-    await sendHourlyErrorCentreDigest(previousCompletedHour());
+    // Operational mail is attention-only. Routine activity stays in the Error Centre.
     return new NextResponse(null, { status: 204, headers: PRIVATE_NO_STORE_HEADERS });
   } catch {
     return NextResponse.json({ error: 'HOURLY_DIGEST_UNAVAILABLE' }, { status: 503, headers: PRIVATE_NO_STORE_HEADERS });

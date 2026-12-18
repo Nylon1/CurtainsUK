@@ -5,6 +5,7 @@ import { parseMonitorReport } from '@/lib/storefront/synthetic-monitor';
 import { createSupplierServiceClient } from '@/lib/supabase/supplier-service';
 import { PRIVATE_NO_STORE_HEADERS } from '@/lib/storefront/security/http';
 import { recordOperationalError } from '@/lib/storefront/operational-error';
+import { monitorAttentionNotification } from '@/lib/storefront/synthetic-monitor-alert';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,13 +41,11 @@ export async function POST(request: Request) {
           const from = process.env.CURTAINSUK_VISIT_ALERT_FROM;
           const to = process.env.CURTAINSUK_VISIT_ALERT_EMAIL;
           if (!apiKey || !from || !to) throw Error('MONITOR_ALERT_NOT_CONFIGURED');
-          const result = await new Resend(apiKey).emails.send({ from, to: [to],
-            subject: `CurtainsUK critical journey failure | run ${report.runId}`,
-            text: `A scheduled customer journey check failed.\n\n${critical.map(check =>
-              `- ${check.name} (${check.route}): ${check.reason}`).join('\n')}\n\n` +
-              `Source ${report.sourceSha}; deployment ${deploymentId ?? 'unavailable'}.\n` +
-              'Review the private Customer Experience dashboard: https://curtainsuk-production-api.vercel.app/admin/error-centre',
-          }, { idempotencyKey: `curtainsuk-synthetic-critical/${report.runId}/${report.attempt}` });
+          const notification = monitorAttentionNotification({ run_id: report.runId,
+            completed_at: report.completedAt, expected_next_at: report.expectedNextAt, report });
+          if (!notification) throw Error('MONITOR_ALERT_NOT_CONFIGURED');
+          const { idempotencyKey, ...message } = notification;
+          const result = await new Resend(apiKey).emails.send({ from, to: [to], ...message }, { idempotencyKey });
           if (result.error || !result.data?.id) throw Error('MONITOR_ALERT_FAILED');
         } catch {
           await recordOperationalError({ routePath: '/api/monitor/journey-health',

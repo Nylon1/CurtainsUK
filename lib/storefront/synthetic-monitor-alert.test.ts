@@ -34,3 +34,15 @@ test('an overdue healthy run sends one stable notice each day', () => {
   assert.notEqual(monitorAttentionNotification(run, new Date('2026-12-19T07:00:00Z'))!.idempotencyKey,
     first!.idempotencyKey);
 });
+
+test('immediate ingest and cron polling share the same critical-failure notification', () => {
+  const critical = { ...fail, id: 'curtain-live-price', name: 'Curtain live price',
+    reason: 'PRICE_NOT_READY', severity: 'CRITICAL' };
+  const instant = monitorAttentionNotification({ ...run, report: { checks: [critical] } },
+    new Date('2026-12-18T02:01:00Z'));
+  const cron = monitorAttentionNotification({ ...run, run_id: 456,
+    report: { checks: [{ reason: critical.reason, status: critical.status,
+      route: critical.route, name: critical.name, id: critical.id }] } },
+    new Date('2026-12-18T02:15:00Z'));
+  assert.deepEqual(cron, instant);
+});
